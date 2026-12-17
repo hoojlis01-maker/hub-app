@@ -1,0 +1,338 @@
+
+  // =====================================================================
+  // v23: TIỆN ÍCH MỚI (cần firmware HMI v2.13 trở lên; HMI cũ không có thì các trang chỉ hiện "Chờ HMI cập nhật")
+  //   Kênh Bluetooth mới (chỉ-đọc + notify, mỗi gói tối đa 20 byte):
+  //   6e40010e "G" bật(1) sáng(3) tốc độ(3) hiệu ứng(2) màu RRGGBB(6) chiều(1)           Đèn RGB: trạng thái
+  //   6e40010f "H" số điểm(3) thứ tự màu(1) giới hạn dòng x0.1A(2) thu gọn(1) tên(<=12)   Đèn RGB: cài đặt
+  //   6e400110 "Q" nguồn nhạc(1: 0 trực tiếp, 1 bên ngoài) độ nhạy(3)                      Đèn RGB: nhạc
+  //   6e400111 "K" trạng thái(1: 0 chờ, 1 chạy, 2 tạm dừng, 3 hết giờ) đặt(6 giây) còn(6 giây)   Đếm ngược
+  //   6e400112 "W" bật(1) sáng(2) t1(2) t2(2) t3(2) t4(2)                                  Màn LED 8 số
+  //   6e400113 "Z" PLC00 nối(1) PLC03(1) PLC04(1) mã lỗi(2) xiaozhi WiFi(1) xiaozhi chế độ(1)  Hệ thống + xiaozhi
+  //   Lệnh ghi (cùng kênh lệnh, dạng PIN:LỆNH): RGB=0/1 RGBB=5..100 RGBS=1..100 RGBC=rrggbb RGBF=nn RGBD=0/1
+  //     RGBN=1..100 RGBO=0..5 RGBL=5..40 RGBK=0/1 RGBT=tên RGBM=0/1 RGBV=0..100
+  //     TMRS=giây TMR=1 (bắt đầu) TMR=P (tạm dừng/tiếp tục) TMR=0 (hủy)
+  //     LED=0/1 LEDB=0..15 LEDT1..LEDT4=giây   XZ=0/1 XZM=0/1 XZW
+  //   Hiệu ứng nn: 0 tĩnh | 10..59 = kiểu(1 chuyển,2 nước,3 chảy,4 đuôi,5 chạy)*10 + bảng màu(0..9) | 60..67 nhạc | 70 tự đổi
+  // =====================================================================
+  const U_RGB = '6e40010e-b5a3-f393-e0a9-e50e24dcca9e', U_RGBH = '6e40010f-b5a3-f393-e0a9-e50e24dcca9e', U_MUS = '6e400110-b5a3-f393-e0a9-e50e24dcca9e';
+  const U_TMR = '6e400111-b5a3-f393-e0a9-e50e24dcca9e', U_LEDC = '6e400112-b5a3-f393-e0a9-e50e24dcca9e', U_SYS = '6e400113-b5a3-f393-e0a9-e50e24dcca9e';
+  const NEWCH = [[U_RGB, (t) => onRgb(t)], [U_RGBH, (t) => onRgbH(t)], [U_MUS, (t) => onMus(t)], [U_TMR, (t) => onTmr(t)], [U_LEDC, (t) => onLedc(t)], [U_SYS, (t) => onSys(t)]];
+
+  const NEED = 'Chờ HMI cập nhật';
+  const rgb = { got: false, on: 0, bri: 50, spd: 50, fx: 0, col: 'ff0000', dir: 0, gotH: false, cnt: 100, ord: 2, lim: 15, fold: 0, name: '', src: 0, sens: 50, tab: '0', hold: {} };
+  const tm = { got: false, st: 0, set: 300, rem: 300, at: 0, holdUntil: 0 };
+  const lc = { got: false, on: 1, br: 8, t: [35, 10, 10, 5], hold: {} };
+  const sy = { got: false, up: 0, p3: 0, p4: 0, err: 0, xzWifi: 0, xzMode: 0 };
+  const isHeld = (o, k) => Date.now() < ((o.hold && o.hold[k]) || 0);
+  const holdSet = (o, k, ms) => { o.hold[k] = Date.now() + (ms || 1500); };
+  const pad = (n, w) => String(n).padStart(w || 2, '0');
+  const cmdOK = (c) => { if (!connected) { say('Chưa kết nối với HMI.'); return false; } send(c); return true; };
+  const thr = {};
+  function sendT(key, c, ms) {                                    // kéo thanh trượt: gửi tối đa mỗi ms, luôn gửi giá trị cuối
+    const t = thr[key] || (thr[key] = { last: 0, tm: 0, c: '' });
+    t.c = c; clearTimeout(t.tm);
+    t.tm = setTimeout(() => { t.last = Date.now(); if (connected) send(t.c); }, Math.max(0, t.last + (ms || 120) - Date.now()));
+  }
+  function cutBytes(s, n) { let out = ''; for (const ch of s) { if (new TextEncoder().encode(out + ch).length > n) break; out += ch; } return out; }
+
+  // ---------- Đèn RGB ----------
+  const PAL = [
+    ['7 màu', 'linear-gradient(90deg,#f00,#f80,#ff0,#0f0,#0ff,#00f,#f0f)'],
+    ['Đỏ - Lục - Lam', 'linear-gradient(90deg,#f00,#0f0,#00f)'],
+    ['6 màu', 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f)'],
+    ['Trắng - Lơ - Trắng', 'linear-gradient(90deg,#fff,#0ff,#fff)'],
+    ['Trắng - Đỏ - Trắng', 'linear-gradient(90deg,#fff,#f00,#fff)'],
+    ['Đỏ', 'linear-gradient(90deg,#200,#f00)'],
+    ['Lục', 'linear-gradient(90deg,#020,#0f0)'],
+    ['Lam', 'linear-gradient(90deg,#002,#26f)'],
+    ['Vàng', 'linear-gradient(90deg,#220,#fd0)'],
+    ['Tím', 'linear-gradient(90deg,#202,#c0f)'],
+  ];
+  const KIND = [['0', 'Tĩnh'], ['1', 'Chuyển'], ['2', 'Nước'], ['3', 'Chảy'], ['4', 'Đuôi'], ['5', 'Chạy'], ['m', 'Nhạc']];
+  const KINDNAME = { 1: 'Chuyển', 2: 'Nước', 3: 'Chảy', 4: 'Đuôi', 5: 'Chạy' };
+  const MUS = ['Năng lượng 1', 'Năng lượng 2', 'Nhịp điệu 1', 'Nhịp điệu 2', 'Phổ 1', 'Phổ 2', 'Cuộn 1', 'Cuộn 2'];
+  const MUSG = ['linear-gradient(90deg,#0f0,#ff0,#f00)', 'linear-gradient(90deg,#00f,#0ff,#fff)', 'linear-gradient(90deg,#f00,#400,#f00)', 'linear-gradient(90deg,#f0f,#404,#f0f)',
+    'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f)', 'linear-gradient(90deg,#00f,#0ff,#0f0,#ff0,#f00)', 'linear-gradient(90deg,#222,#f80,#222)', 'linear-gradient(90deg,#222,#0cf,#222)'];
+  const SW8 = ['ff0000', 'ff8000', 'ffff00', '00ff00', '00ffff', '0000ff', 'ff00ff', 'ffffff'];
+  const hsv2hex = (h, s) => { s /= 100; const f = (n) => { const k = (n + h / 60) % 6; return 1 - s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    const to = (x) => pad(Math.round(x * 255).toString(16), 2); return to(f(5)) + to(f(3)) + to(f(1)); };
+  function hex2hs(hx) { const r = parseInt(hx.slice(0, 2), 16) / 255, g = parseInt(hx.slice(2, 4), 16) / 255, b = parseInt(hx.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+    if (d > 0) { if (mx === r) h = ((g - b) / d + 6) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; }
+    return [Math.round(h), mx === 0 ? 0 : Math.round(d / mx * 100)]; }
+  const fxGrad = (fx) => (fx === 0 ? 'linear-gradient(90deg,#' + rgb.col + ',#' + rgb.col + ')' : (fx >= 10 && fx < 60 ? PAL[fx % 10][1] : (fx >= 60 && fx < 68 ? MUSG[fx - 60] : 'linear-gradient(90deg,#f00,#0f0,#00f,#f0f,#f00)')));
+  const fxName = (fx) => (fx === 0 ? 'Tĩnh' : (fx >= 10 && fx < 60 ? KINDNAME[Math.floor(fx / 10)] + ' · ' + PAL[fx % 10][0] : (fx >= 60 && fx < 68 ? 'Nhạc · ' + MUS[fx - 60] : (fx === 70 ? 'Tự động đổi' : 'Hiệu ứng ' + fx))));
+
+  const rgbTabs = $('rgbTabs'), rgbBox = $('rgbBox');
+  KIND.forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = n;
+    b.addEventListener('click', () => { rgb.tab = k; renderRgb(); }); rgbTabs.appendChild(b); });
+  for (let p = 1; p <= 5; p++) {
+    const box = rgbBox.querySelector('.rgbp[data-p="' + p + '"]');
+    const g = document.createElement('div'); g.className = 'pals';
+    PAL.forEach((pl, q) => { const d = document.createElement('div'); d.className = 'pal'; d.dataset.fx = String(p * 10 + q);
+      d.innerHTML = '<i style="background:' + pl[1] + '"></i>' + pl[0]; d.addEventListener('click', () => setFx(p * 10 + q)); g.appendChild(d); });
+    if (p === 1) { const d = document.createElement('div'); d.className = 'pal'; d.dataset.fx = '70';
+      d.innerHTML = '<i style="background:linear-gradient(90deg,#f00,#0f0,#00f,#f0f,#f00)"></i>Tự động đổi hiệu ứng'; d.addEventListener('click', () => setFx(70)); g.appendChild(d); }
+    box.appendChild(g);
+  }
+  MUS.forEach((n, i) => { const d = document.createElement('div'); d.className = 'pal'; d.dataset.fx = String(60 + i);
+    d.innerHTML = '<i style="background:' + MUSG[i] + '"></i>' + n; d.addEventListener('click', () => setFx(60 + i)); $('rgbMus').appendChild(d); });
+  SW8.forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = '#' + c; b.setAttribute('aria-label', 'Màu #' + c);
+    b.addEventListener('click', () => setCol(c)); $('rgbSw8').appendChild(b); });
+
+  function setFx(fx) { rgb.fx = fx; holdSet(rgb, 'fx'); renderRgb(); cmdOK('RGBF=' + pad(fx, 2)); }
+  function setCol(c) { rgb.col = c; rgb.fx = 0; holdSet(rgb, 'col'); holdSet(rgb, 'fx'); renderRgb(); sendT('col', 'RGBC=' + c, 120); sendT('fx', 'RGBF=00', 120); }
+  $('rgbSw').addEventListener('click', () => { rgb.on = rgb.on ? 0 : 1; holdSet(rgb, 'on'); renderRgb(); cmdOK('RGB=' + rgb.on); });
+  $('rgbBri').addEventListener('input', () => { rgb.bri = +$('rgbBri').value; holdSet(rgb, 'bri'); $('rgbBriV').textContent = rgb.bri + '%'; sendT('bri', 'RGBB=' + rgb.bri, 120); });
+  $('rgbSpd').addEventListener('input', () => { rgb.spd = +$('rgbSpd').value; holdSet(rgb, 'spd'); $('rgbSpdV').textContent = rgb.spd + '%'; sendT('spd', 'RGBS=' + rgb.spd, 120); });
+  $('rgbSens').addEventListener('input', () => { rgb.sens = +$('rgbSens').value; holdSet(rgb, 'sens'); $('rgbSensV').textContent = rgb.sens + '%'; sendT('sens', 'RGBV=' + rgb.sens, 150); });
+  const colFromSliders = () => { const h = +$('rgbHue').value, s = +$('rgbSat').value; $('rgbSat').parentNode.style.setProperty('--hue', '#' + hsv2hex(h, 100)); setCol(hsv2hex(h, s)); };
+  $('rgbHue').addEventListener('input', colFromSliders);
+  $('rgbSat').addEventListener('input', colFromSliders);
+  $('rgbDirRow').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; rgb.dir = +b.dataset.d; holdSet(rgb, 'dir'); renderRgb(); cmdOK('RGBD=' + rgb.dir); });
+  $('rgbSrc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; rgb.src = +b.dataset.s; holdSet(rgb, 'src'); renderRgb(); cmdOK('RGBM=' + rgb.src); });
+  $('rgbFold').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; rgb.fold = +b.dataset.k; holdSet(rgb, 'fold'); renderRgb(); cmdOK('RGBK=' + rgb.fold); });
+  $('rgbOrd').addEventListener('change', () => { rgb.ord = +$('rgbOrd').value; holdSet(rgb, 'ord'); cmdOK('RGBO=' + rgb.ord); });
+  document.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => {
+    rgb.cnt = Math.max(1, Math.min(100, rgb.cnt + (+b.dataset.n))); holdSet(rgb, 'cnt', 2500); renderRgb(); sendT('cnt', 'RGBN=' + rgb.cnt, 400); }));
+  document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
+    rgb.lim = Math.max(5, Math.min(40, rgb.lim + (+b.dataset.l))); holdSet(rgb, 'lim', 2500); renderRgb(); sendT('lim', 'RGBL=' + rgb.lim, 400); }));
+  $('rgbBtnName').addEventListener('click', () => {
+    const v = window.prompt('Tên dải đèn (tối đa 12 ký tự)', rgb.name || '');
+    if (v === null) return;
+    rgb.name = cutBytes(v.trim(), 12); holdSet(rgb, 'name', 2500); store.set('rgbname', rgb.name); renderRgb(); cmdOK('RGBT=' + rgb.name);
+  });
+  $('btnBackR').addEventListener('click', () => showTab('util'));
+
+  function onRgb(t) {
+    const m = /^G([01])(\d{3})(\d{3})(\d{2})([0-9a-fA-F]{6})([01])/.exec(t);
+    if (!m) return;
+    rgb.got = true;
+    if (!isHeld(rgb, 'on')) rgb.on = +m[1];
+    if (!isHeld(rgb, 'bri')) rgb.bri = Math.max(5, Math.min(100, +m[2]));
+    if (!isHeld(rgb, 'spd')) rgb.spd = Math.max(1, Math.min(100, +m[3]));
+    if (!isHeld(rgb, 'fx')) rgb.fx = +m[4];
+    if (!isHeld(rgb, 'col')) rgb.col = m[5].toLowerCase();
+    if (!isHeld(rgb, 'dir')) rgb.dir = +m[6];
+    renderRgb(); renderUtil();
+  }
+  function onRgbH(t) {
+    const m = /^H(\d{3})(\d)(\d{2})([01])(.*)$/.exec(t);
+    if (!m) return;
+    rgb.gotH = true;
+    if (!isHeld(rgb, 'cnt')) rgb.cnt = Math.max(1, Math.min(100, +m[1]));
+    if (!isHeld(rgb, 'ord')) rgb.ord = Math.min(5, +m[2]);
+    if (!isHeld(rgb, 'lim')) rgb.lim = Math.max(5, Math.min(40, +m[3]));
+    if (!isHeld(rgb, 'fold')) rgb.fold = +m[4];
+    if (!isHeld(rgb, 'name')) rgb.name = m[5].trim();
+    renderRgb();
+  }
+  function onMus(t) {
+    const m = /^Q([01])(\d{3})/.exec(t);
+    if (!m) return;
+    if (!isHeld(rgb, 'src')) rgb.src = +m[1];
+    if (!isHeld(rgb, 'sens')) rgb.sens = Math.min(100, +m[2]);
+    renderRgb();
+  }
+  function renderRgb() {
+    const ok = connected && rgb.got;
+    $('linkR').className = 'link' + (!connected ? '' : (rgb.got ? ' ok' : ' wait'));
+    $('linkRText').textContent = !connected ? 'Chưa kết nối với HMI' : (rgb.got ? 'HMI đã nối dải đèn RGB' : NEED);
+    $('cntR').textContent = ok ? (rgb.on ? 'BẬT' : 'TẮT') : '';
+    $('rgbName').textContent = rgb.name || store.get('rgbname') || 'Đèn RGB';
+    $('rgbSub').textContent = ok ? fxName(rgb.fx) + ' · ' + rgb.cnt + ' đèn' : '—';
+    $('rgbSw').classList.toggle('on', !!rgb.on); $('rgbSw').disabled = !ok;
+    $('rgbPrev').style.background = fxGrad(rgb.fx); $('rgbPrev').style.opacity = rgb.on ? '1' : '.3';
+    if (document.activeElement !== $('rgbBri')) $('rgbBri').value = rgb.bri;
+    if (document.activeElement !== $('rgbSpd')) $('rgbSpd').value = rgb.spd;
+    if (document.activeElement !== $('rgbSens')) $('rgbSens').value = rgb.sens;
+    $('rgbBriV').textContent = ok ? rgb.bri + '%' : '--'; $('rgbSpdV').textContent = ok ? rgb.spd + '%' : '--'; $('rgbSensV').textContent = ok ? rgb.sens + '%' : '--';
+    ['rgbBri', 'rgbSpd', 'rgbSens', 'rgbHue', 'rgbSat'].forEach((id) => { $(id).disabled = !ok; });
+    rgbTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('act', b.dataset.k === rgb.tab));
+    rgbBox.querySelectorAll('.rgbp').forEach((p) => p.classList.toggle('act', p.dataset.p === rgb.tab));
+    $('rgbDirRow').style.display = /^[1-5]$/.test(rgb.tab) ? '' : 'none';
+    $('rgbDirRow').querySelectorAll('button').forEach((b) => b.classList.toggle('act', +b.dataset.d === rgb.dir));
+    rgbBox.querySelectorAll('.pal').forEach((d) => d.classList.toggle('act', ok && +d.dataset.fx === rgb.fx));
+    $('rgbSrc').querySelectorAll('button').forEach((b) => b.classList.toggle('act', +b.dataset.s === rgb.src));
+    $('rgbSrcHint').textContent = rgb.src === 0 ? 'Nháy theo nhạc đang phát trên HMI.' : 'Thu âm từ micro của HMI. Nhạc đang phát sẽ tạm dừng, muốn nghe lại thì bấm phát trên HMI.';
+    const hs = hex2hs(rgb.col);
+    if (document.activeElement !== $('rgbHue') && document.activeElement !== $('rgbSat')) { $('rgbHue').value = hs[0]; $('rgbSat').value = hs[1]; }
+    $('rgbSat').parentNode.style.setProperty('--hue', '#' + hsv2hex(hs[0], 100));
+    $('rgbColTxt').textContent = '#' + rgb.col.toUpperCase(); $('rgbSatV').textContent = hs[1] + '%';
+    // cài đặt
+    const okH = connected && rgb.gotH;
+    $('rgbSetName').textContent = rgb.name || store.get('rgbname') || '—';
+    $('rgbCnt').textContent = okH ? rgb.cnt : '--';
+    $('rgbOrd').value = String(rgb.ord);
+    $('rgbLim').textContent = okH ? (rgb.lim / 10).toFixed(1) + ' A' : '--';
+    $('rgbFold').querySelectorAll('button').forEach((b) => b.classList.toggle('act', +b.dataset.k === rgb.fold));
+    document.querySelectorAll('[data-n],[data-l],#rgbBtnName,#rgbOrd').forEach((b) => { b.disabled = !okH; });
+    $('rgbFold').querySelectorAll('button').forEach((b) => { b.disabled = !okH; });
+    $('rgbPow').textContent = okH ? 'Ước tính: ' + rgb.cnt + ' đèn sáng trắng tối đa khoảng ' + (rgb.cnt * 0.06).toFixed(1) + ' A. Giới hạn đang đặt ' + (rgb.lim / 10).toFixed(1) + ' A.' : '';
+    ['rgbDirRow', 'rgbSrc'].forEach((id) => $(id).querySelectorAll('button').forEach((b) => { b.disabled = !ok; }));
+    rgbBox.querySelectorAll('.pal,.swatches button').forEach((d) => { d.style.pointerEvents = ok ? '' : 'none'; d.style.opacity = ok ? '' : '.5'; });
+  }
+
+  // ---------- Đếm ngược ----------
+  const tmCur = () => (tm.st === 1 ? Math.max(0, tm.rem - (Date.now() - tm.at) / 1000) : (tm.st === 3 ? 0 : tm.rem));
+  const hms = (s) => { s = Math.max(0, Math.round(s)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]; };
+  [1, 5, 10, 15, 30].forEach((mn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = mn + ' phút';
+    b.addEventListener('click', () => tmSetVal(mn * 60)); $('tmPre').appendChild(b); });
+  function tmSetVal(sec) { if (tm.st !== 0) return; tm.set = Math.max(0, Math.min(359999, sec)); tm.rem = tm.set; tm.holdUntil = Date.now() + 2000; renderTmr(); sendT('tmrs', 'TMRS=' + tm.set, 500); }
+  document.querySelectorAll('#tmEdit .tf button').forEach((b) => b.addEventListener('click', () => {
+    if (tm.st !== 0 || !connected) return;
+    let [h, m, s] = hms(tm.set); const d = +b.dataset.d;
+    if (b.dataset.f === 'h') h = (h + d + 100) % 100; else if (b.dataset.f === 'm') m = (m + d + 60) % 60; else s = (s + d + 60) % 60;
+    tmSetVal(h * 3600 + m * 60 + s);
+  }));
+  $('tmGo').addEventListener('click', () => {
+    if (!connected || !tm.got) return;
+    if (tm.st === 0) { if (tm.set <= 0) { say('Đặt thời gian trước.'); return; } tm.st = 1; tm.rem = tm.set; tm.at = Date.now(); tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=1'); }
+    else if (tm.st === 1) { tm.rem = tmCur(); tm.st = 2; tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=P'); }
+    else if (tm.st === 2) { tm.st = 1; tm.at = Date.now(); tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=P'); }
+    else { tm.st = 0; tm.rem = tm.set; tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=0'); }
+  });
+  $('tmCancel').addEventListener('click', () => { if (!connected || !tm.got || tm.st === 0) return; tm.st = 0; tm.rem = tm.set; tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=0'); });
+  $('btnBackT').addEventListener('click', () => showTab('util'));
+  function onTmr(t) {
+    const m = /^K([0-3])(\d{6})(\d{6})/.exec(t);
+    if (!m) return;
+    tm.got = true;
+    if (Date.now() >= tm.holdUntil) { tm.st = +m[1]; tm.set = +m[2]; tm.rem = +m[3]; tm.at = Date.now(); }
+    renderTmr(); renderUtil();
+  }
+  function renderTmr() {
+    const ok = connected && tm.got;
+    $('linkT').className = 'link' + (!connected ? '' : (tm.got ? ' ok' : ' wait'));
+    $('linkTText').textContent = !connected ? 'Chưa kết nối với HMI' : (tm.got ? 'HMI sẵn sàng' : NEED);
+    const cur = tmCur(), big = tm.st === 0 ? tm.set : Math.ceil(cur);
+    const [h, m, s] = hms(big);
+    $('tmBig').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+    $('tmBig').className = 'bigtime' + (tm.st === 1 ? ' run' : (tm.st === 2 ? ' pause' : (tm.st === 3 ? ' done' : '')));
+    const [sh, sm, ss] = hms(tm.set);
+    $('tmH').textContent = pad(sh); $('tmM').textContent = pad(sm); $('tmS').textContent = pad(ss);
+    $('tmEdit').style.display = tm.st === 0 ? '' : 'none';
+    let sub = 'Chọn thời gian rồi bấm BẮT ĐẦU';
+    if (tm.st === 1 || tm.st === 2) { const end = new Date(Date.now() + cur * 1000); sub = (tm.st === 2 ? 'Đang tạm dừng' : 'Xong lúc ' + pad(end.getHours()) + ':' + pad(end.getMinutes()) + ':' + pad(end.getSeconds())) + ' · đã đặt ' + pad(sh) + ':' + pad(sm) + ':' + pad(ss); }
+    else if (tm.st === 3) sub = 'HẾT GIỜ! HMI đang đổ chuông';
+    $('tmSub').textContent = ok ? sub : '—';
+    $('tmBar').style.width = (tm.st === 0 || tm.set <= 0 ? 0 : (tm.st === 3 ? 100 : Math.max(0, Math.min(100, (1 - cur / tm.set) * 100)))) + '%';
+    $('tmBar').style.background = tm.st === 2 ? 'var(--warn)' : (tm.st === 3 ? 'var(--err)' : 'var(--on)');
+    $('tmGo').textContent = tm.st === 0 ? 'BẮT ĐẦU' : (tm.st === 1 ? 'TẠM DỪNG' : (tm.st === 2 ? 'TIẾP TỤC' : 'TẮT CHUÔNG'));
+    $('tmGo').disabled = !ok; $('tmCancel').disabled = !ok || tm.st === 0;
+    $('tmCancel').style.display = tm.st === 3 ? 'none' : '';
+    document.querySelectorAll('#tmEdit button').forEach((b) => { b.disabled = !ok; });
+  }
+  setInterval(() => { if (document.querySelector('.tabpane.act[data-tab="tmr"]') && tm.st === 1) renderTmr(); }, 250);
+
+  // ---------- Màn LED 8 số ----------
+  $('ledSw').addEventListener('click', () => { lc.on = lc.on ? 0 : 1; holdSet(lc, 'on'); renderLed(); cmdOK('LED=' + lc.on); });
+  $('ledBr').addEventListener('input', () => { lc.br = +$('ledBr').value; holdSet(lc, 'br'); $('ledBrV').textContent = lc.br; sendT('ledb', 'LEDB=' + lc.br, 150); });
+  document.querySelectorAll('[data-lt]').forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.lt - 1, lo = i === 0 ? 5 : 0;
+    lc.t[i] = Math.max(lo, Math.min(90, lc.t[i] + (+b.dataset.d))); holdSet(lc, 't' + i, 2500); renderLed(); sendT('ledt' + i, 'LEDT' + (i + 1) + '=' + lc.t[i], 400); }));
+  $('btnBackL').addEventListener('click', () => showTab('util'));
+  function onLedc(t) {
+    const m = /^W([01])(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(t);
+    if (!m) return;
+    lc.got = true;
+    if (!isHeld(lc, 'on')) lc.on = +m[1];
+    if (!isHeld(lc, 'br')) lc.br = Math.min(15, +m[2]);
+    for (let i = 0; i < 4; i++) if (!isHeld(lc, 't' + i)) lc.t[i] = +m[3 + i];
+    renderLed(); renderUtil();
+  }
+  function renderLed() {
+    const ok = connected && lc.got;
+    $('linkL').className = 'link' + (!connected ? '' : (lc.got ? ' ok' : ' wait'));
+    $('linkLText').textContent = !connected ? 'Chưa kết nối với HMI' : (lc.got ? 'HMI đã nối PLC 00' : NEED);
+    $('ledSub').textContent = ok ? (lc.on ? 'Đang bật' : 'Đang tắt') : '—';
+    $('ledSw').classList.toggle('on', !!lc.on); $('ledSw').disabled = !ok;
+    if (document.activeElement !== $('ledBr')) $('ledBr').value = lc.br;
+    $('ledBrV').textContent = ok ? lc.br : '--'; $('ledBr').disabled = !ok;
+    for (let i = 0; i < 4; i++) $('ledT' + (i + 1)).textContent = ok ? lc.t[i] : '--';
+    document.querySelectorAll('[data-lt]').forEach((b) => { b.disabled = !ok; });
+  }
+
+  // ---------- Trợ lý AI xiaozhi ----------
+  $('aiSw').addEventListener('click', () => {
+    if (!connected || !sy.got) return;
+    if (sy.xzWifi && !window.confirm('Tắt WiFi của PLC 00? Trợ lý AI sẽ không dùng được cho đến khi bật lại.')) return;
+    sy.xzWifi = sy.xzWifi ? 0 : 1; sy.holdUntil = Date.now() + 2500; renderAi(); cmdOK('XZ=' + sy.xzWifi);
+  });
+  $('aiMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !connected || !sy.got) return; sy.xzMode = +b.dataset.m; sy.holdUntil = Date.now() + 2500; renderAi(); cmdOK('XZM=' + sy.xzMode); });
+  $('aiWake').addEventListener('click', () => { if (!connected || !sy.got) return; cmdOK('XZW'); say('Đã gửi lệnh gọi trợ lý AI.'); });
+  $('btnBackA').addEventListener('click', () => showTab('util'));
+  function renderAi() {
+    const ok = connected && sy.got;
+    $('linkA').className = 'link' + (!connected ? '' : (sy.got ? ' ok' : ' wait'));
+    $('linkAText').textContent = !connected ? 'Chưa kết nối với HMI' : (sy.got ? (sy.up ? 'HMI đã nối PLC 00' : 'Chưa nối được PLC 00 (E01)') : NEED);
+    $('aiSub').textContent = ok ? (sy.xzWifi ? 'Đang bật' : 'Đang tắt') : '—';
+    $('aiSw').classList.toggle('on', !!sy.xzWifi); $('aiSw').disabled = !ok || !sy.up;
+    $('aiMode').querySelectorAll('button').forEach((b) => { b.classList.toggle('act', +b.dataset.m === sy.xzMode); b.disabled = !ok || !sy.up; });
+    $('aiWake').disabled = !ok || !sy.up || !sy.xzWifi;
+  }
+
+  // ---------- Trạng thái hệ thống ----------
+  const ERRTXT = { 1: 'Mất kết nối PLC 00 (UART)', 2: 'Mất Bluetooth PLC 01', 3: 'Mất Bluetooth PLC 02', 10: 'Lỗi cảm biến ánh sáng (LDR)', 11: 'Lỗi đồng hồ DS3231', 12: 'Lỗi cảm biến AHT30' };
+  function onSys(t) {
+    const m = /^Z([01])([012])([012])(\d{2})([01])([01])/.exec(t);
+    if (!m) return;
+    sy.got = true; sy.up = +m[1]; sy.p3 = +m[2]; sy.p4 = +m[3]; sy.err = +m[4];
+    if (Date.now() >= (sy.holdUntil || 0)) { sy.xzWifi = +m[5]; sy.xzMode = +m[6]; }
+    renderSys(); renderAi(); renderUtil();
+  }
+  $('btnResetSys').addEventListener('click', () => { if (connected && window.confirm('Xóa lỗi các thiết bị đang báo lỗi?')) send('RESET'); });
+  $('btnBackS').addEventListener('click', () => showTab('util'));
+  function renderSys() {
+    const rows = [];
+    const row = (cls, name, st) => rows.push('<div class="sysrow ' + cls + '"><i class="dot"></i><b>' + name + '</b><em>' + st + '</em></div>');
+    const lv = (v, ok, no, off) => (v === 2 ? ['g', ok] : (v === 1 ? ['y', no] : ['', off]));
+    const hmi = connected ? ['g', 'Đang chạy'] : ['', 'Chưa kết nối'];
+    row(hmi[0], 'HMI (màn hình chính)', hmi[1]);
+    if (!connected) { row('', 'PLC 00 (bo trung gian)', '—'); }
+    else if (!sy.got) row('', 'PLC 00 (bo trung gian)', NEED);
+    else row(sy.up ? 'g' : 'r', 'PLC 00 (bo trung gian)', sy.up ? 'Đã nối' : 'Mất kết nối');
+    row(!connected || !got ? '' : (linked ? 'g' : 'y'), 'PLC 01 · GPIO-NODE1', !connected || !got ? '—' : (linked ? 'Đã nối' : 'Đang tìm'));
+    row(!connected || !m2got ? '' : (m2linked ? 'g' : 'y'), 'PLC 02 · GPIO-NODE2', !connected || !m2got ? '—' : (m2linked ? 'Đã nối' : 'Đang tìm'));
+    [['PLC 03', sy.p3], ['PLC 04', sy.p4]].forEach(([n, v]) => { const r = lv(connected && sy.got ? v : 0, 'Đã nối', 'Chưa nối', 'Chưa dùng'); row(r[0], n, r[1]); });
+    $('sysList').innerHTML = rows.join('');
+    const eb = $('sysErr');
+    if (!connected) { eb.className = 'errbox'; eb.textContent = 'Chưa kết nối với HMI'; }
+    else if (!sy.got) { eb.className = 'errbox'; eb.textContent = NEED + '. Chưa có mã lỗi.'; }
+    else if (!sy.err) { eb.className = 'errbox'; eb.textContent = 'Hệ thống bình thường, không có lỗi.'; }
+    else { eb.className = 'errbox bad'; eb.textContent = 'Lỗi E' + pad(sy.err) + ': ' + (ERRTXT[sy.err] || 'Lỗi chưa rõ'); }
+    $('btnResetSys').disabled = !connected;
+  }
+
+  // ---------- Trang TIỆN ÍCH (thẻ tóm tắt) ----------
+  const UTIL = [['rgb', '🌈', 'Đèn RGB'], ['tmr', '⏱️', 'Đếm ngược'], ['led', '🔢', 'Màn LED 8 số'], ['ai', '🤖', 'Trợ lý AI'], ['sys', '🩺', 'Hệ thống']];
+  const utilCards = UTIL.map(([tab, ic, name]) => {
+    const el = document.createElement('div');
+    el.className = 'card off'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.innerHTML = '<div class="ic">' + ic + '</div><div class="top"><span class="name"></span></div><div class="state" style="font-size:15px">—</div>';
+    el.querySelector('.name').textContent = name;
+    el.addEventListener('click', () => showTab(tab));
+    el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); el.click(); } });
+    $('utilGrid').appendChild(el);
+    return el;
+  });
+  function renderUtil() {
+    const sum = [
+      [rgb.got, rgb.on ? 'on' : 'off', rgb.on ? 'BẬT · ' + fxName(rgb.fx) : 'TẮT'],
+      [tm.got, tm.st === 1 ? 'on' : (tm.st === 3 ? 'err' : (tm.st === 2 ? 'wait' : 'off')), ['Chưa chạy', 'Đang đếm ' + (() => { const [h, m, s] = hms(Math.ceil(tmCur())); return pad(h) + ':' + pad(m) + ':' + pad(s); })(), 'Tạm dừng', 'HẾT GIỜ'][tm.st]],
+      [lc.got, lc.on ? 'on' : 'off', lc.on ? 'BẬT · sáng ' + lc.br : 'TẮT'],
+      [sy.got, sy.xzWifi ? 'on' : 'off', sy.xzWifi ? 'WiFi PLC 00: BẬT' : 'WiFi PLC 00: TẮT'],
+      [sy.got, sy.err ? 'err' : 'on', sy.err ? 'Lỗi E' + pad(sy.err) : 'Bình thường'],
+    ];
+    utilCards.forEach((el, i) => {
+      const [got, cls, txt] = sum[i], live = connected && got;
+      el.className = 'card ' + (live ? cls : 'disc');
+      el.querySelector('.state').textContent = !connected ? '---' : (got ? txt : NEED);
+      el.classList.remove('disc'); if (!live) el.style.opacity = '.6'; else el.style.opacity = '';
+    });
+  }
+  setInterval(() => { if (document.querySelector('.tabpane.act[data-tab="util"]') && tm.st === 1) renderUtil(); }, 1000);
+
+  function renderNew() { renderRgb(); renderTmr(); renderLed(); renderAi(); renderSys(); renderUtil(); }
+  function newReset() { rgb.got = false; rgb.gotH = false; tm.got = false; tm.st = 0; lc.got = false; sy.got = false; }
+

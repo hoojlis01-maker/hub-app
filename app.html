@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="ui-version" content="23">
+<meta name="ui-version" content="24">
 <title>Trung tâm điều khiển thông minh</title>
 <style>
   :root {
@@ -588,8 +588,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     return el;
   });
 
-  // ---- ô KẾT NỐI: PLC 01 và PLC 02 (giống ô KẾT NỐI ESP trên HMI) ----
-  const linkTiles = [['esp', 'PLC 01'], ['mod2', 'PLC 02'], ['dir', 'Bo chính']].map(([tab, name]) => {
+  const sy = { got: false, up: 0, p3: 0, p4: 0, err: 0, xzWifi: 0, xzMode: 0 };   // trạng thái hệ thống từ HMI (kênh Z): PLC 00, PLC 03, lỗi, xiaozhi
+  // ---- ô KẾT NỐI: PLC 01, PLC 02, PLC 03, Bo chính (giống ô KẾT NỐI ESP trên HMI) ----
+  const linkTiles = [['esp', 'PLC 01'], ['mod2', 'PLC 02'], ['sys', 'PLC 03'], ['dir', 'Bo chính']].map(([tab, name]) => {
     const el = document.createElement('div');
     el.className = 'card off disc';
     el.setAttribute('role', 'button'); el.tabIndex = 0;
@@ -601,7 +602,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     return el;
   });
   function renderLinks() {
-    [[linkTiles[0], got, linked], [linkTiles[1], m2got, m2linked], [linkTiles[2], dgot, dlinked]].forEach(([el, g, l]) => {
+    [[linkTiles[0], got, linked], [linkTiles[1], m2got, m2linked], [linkTiles[3], dgot, dlinked]].forEach(([el, g, l]) => {
       let cls = 'wait', st = 'ĐANG TÌM';
       if (!connected) { cls = 'off disc'; st = 'CHƯA NỐI HMI'; }
       else if (g && l) { cls = 'on'; st = 'ĐÃ KẾT NỐI'; }
@@ -609,6 +610,17 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
       el.className = 'card ' + cls;
       el.querySelector('.state').textContent = st;
     });
+    {                                                              // PLC 03 (bo RF): trạng thái lấy từ kênh Z của HMI (v2.14 trở lên)
+      const el = linkTiles[2];
+      let cls = 'wait', st = 'ĐANG TÌM';
+      if (!connected) { cls = 'off disc'; st = 'CHƯA NỐI HMI'; }
+      else if (!sy.got) { cls = 'wait'; st = 'CHỜ HMI CẬP NHẬT'; }
+      else if (sy.p3 === 2) { cls = 'on'; st = 'ĐÃ KẾT NỐI'; }
+      else if (sy.p3 === 1) { cls = 'wait'; st = 'ĐANG TÌM'; }
+      else { cls = 'off'; st = 'CHƯA DÙNG'; }
+      el.className = 'card ' + cls;
+      el.querySelector('.state').textContent = st;
+    }
   }
 
   function renderHub() {
@@ -958,7 +970,6 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   const rgb = { got: false, on: 0, bri: 50, spd: 50, fx: 0, col: 'ff0000', dir: 0, gotH: false, cnt: 100, ord: 2, lim: 15, fold: 0, name: '', src: 0, sens: 50, tab: '0', hold: {} };
   const tm = { got: false, st: 0, set: 300, rem: 300, at: 0, holdUntil: 0 };
   const lc = { got: false, on: 1, br: 8, t: [35, 10, 10, 5], hold: {} };
-  const sy = { got: false, up: 0, p3: 0, p4: 0, err: 0, xzWifi: 0, xzMode: 0 };
   const isHeld = (o, k) => Date.now() < ((o.hold && o.hold[k]) || 0);
   const holdSet = (o, k, ms) => { o.hold[k] = Date.now() + (ms || 1500); };
   const pad = (n, w) => String(n).padStart(w || 2, '0');
@@ -1166,7 +1177,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   $('ledBr').addEventListener('input', () => { lc.br = +$('ledBr').value; holdSet(lc, 'br'); $('ledBrV').textContent = lc.br; sendT('ledb', 'LEDB=' + lc.br, 150); });
   document.querySelectorAll('[data-lt]').forEach((b) => b.addEventListener('click', () => {
     const i = +b.dataset.lt - 1, lo = i === 0 ? 5 : 0;
-    lc.t[i] = Math.max(lo, Math.min(90, lc.t[i] + (+b.dataset.d))); holdSet(lc, 't' + i, 2500); renderLed(); sendT('ledt' + i, 'LEDT' + (i + 1) + '=' + lc.t[i], 400); }));
+    lc.t[i] = Math.max(lo, Math.min(i === 0 ? 90 : 60, lc.t[i] + (+b.dataset.d))); holdSet(lc, 't' + i, 2500); renderLed(); sendT('ledt' + i, 'LEDT' + (i + 1) + '=' + lc.t[i], 400); }));
   $('btnBackL').addEventListener('click', () => showTab('util'));
   function onLedc(t) {
     const m = /^W([01])(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(t);
@@ -1209,13 +1220,14 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   }
 
   // ---------- Trạng thái hệ thống ----------
-  const ERRTXT = { 1: 'Mất kết nối PLC 00 (UART)', 2: 'Mất Bluetooth PLC 01', 3: 'Mất Bluetooth PLC 02', 10: 'Lỗi cảm biến ánh sáng (LDR)', 11: 'Lỗi đồng hồ DS3231', 12: 'Lỗi cảm biến AHT30' };
+  const ERRTXT = { 1: 'Mất kết nối PLC 00 (UART)', 2: 'Mất Bluetooth PLC 01', 3: 'Mất Bluetooth PLC 02', 4: 'Mất Bluetooth PLC 03 (bo RF)', 10: 'Lỗi cảm biến ánh sáng (LDR)', 11: 'Lỗi đồng hồ DS3231', 12: 'Lỗi cảm biến AHT30' };
   function onSys(t) {
     const m = /^Z([01])([012])([012])(\d{2})([01])([01])/.exec(t);
     if (!m) return;
     sy.got = true; sy.up = +m[1]; sy.p3 = +m[2]; sy.p4 = +m[3]; sy.err = +m[4];
     if (Date.now() >= (sy.holdUntil || 0)) { sy.xzWifi = +m[5]; sy.xzMode = +m[6]; }
     renderSys(); renderAi(); renderUtil();
+    try { renderLinks(); } catch (e) {}
   }
   $('btnResetSys').addEventListener('click', () => { if (connected && window.confirm('Xóa lỗi các thiết bị đang báo lỗi?')) send('RESET'); });
   $('btnBackS').addEventListener('click', () => showTab('util'));

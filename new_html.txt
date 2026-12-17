@@ -1,0 +1,111 @@
+  <section class="tabpane" data-tab="util">
+  <div class="sethead">TIỆN ÍCH</div>
+  <div class="grid" id="utilGrid"></div>
+  <p class="foot">Các tiện ích này cần firmware HMI mới (v2.13 trở lên). Thẻ nào ghi "Chờ HMI cập nhật" nghĩa là HMI chưa gửi dữ liệu.</p>
+  </section>
+
+  <section class="tabpane" data-tab="rgb">
+  <div class="sethead">ĐÈN RGB</div>
+  <div class="link" id="linkR"><i class="dot"></i><span id="linkRText">Chưa kết nối với HMI</span><span class="cnt" id="cntR"></span></div>
+  <div class="box">
+    <div class="rowsw"><div><b id="rgbName">Đèn RGB</b><small id="rgbSub">—</small></div>
+      <button type="button" class="sw" id="rgbSw" aria-label="Bật hoặc tắt đèn RGB"><i></i></button></div>
+    <div class="prev" id="rgbPrev"></div>
+    <label class="sl"><span>Độ sáng</span><b id="rgbBriV">--</b><input type="range" id="rgbBri" min="5" max="100" value="50"></label>
+    <label class="sl"><span>Tốc độ</span><b id="rgbSpdV">--</b><input type="range" id="rgbSpd" min="1" max="100" value="50"></label>
+  </div>
+  <div class="etabs" id="rgbTabs"></div>
+  <div class="box" id="rgbBox">
+    <div class="seg" id="rgbDirRow"><button type="button" data-d="0">Chiều xuôi</button><button type="button" data-d="1">Chiều ngược</button></div>
+    <div class="rgbp" data-p="0">
+      <div class="sl hue"><span>Màu</span><b id="rgbColTxt">#FF0000</b><input type="range" id="rgbHue" min="0" max="360" value="0"></div>
+      <div class="sl sat"><span>Độ đậm màu</span><b id="rgbSatV">100%</b><input type="range" id="rgbSat" min="0" max="100" value="100"></div>
+      <div class="swatches" id="rgbSw8"></div>
+    </div>
+    <div class="rgbp" data-p="1"></div><div class="rgbp" data-p="2"></div><div class="rgbp" data-p="3"></div>
+    <div class="rgbp" data-p="4"></div><div class="rgbp" data-p="5"></div>
+    <div class="rgbp" data-p="m">
+      <div class="seg" id="rgbSrc"><button type="button" data-s="0">Trực tiếp</button><button type="button" data-s="1">Bên ngoài</button></div>
+      <p class="hint2" id="rgbSrcHint"></p>
+      <div class="pals" id="rgbMus"></div>
+      <label class="sl"><span>Độ nhạy</span><b id="rgbSensV">--</b><input type="range" id="rgbSens" min="0" max="100" value="50"></label>
+    </div>
+  </div>
+  <div class="box">
+    <h4>Cài đặt dải đèn</h4>
+    <div class="setrow"><span>Tên</span><div class="stp"><b id="rgbSetName" style="min-width:0">—</b><button type="button" id="rgbBtnName">Đổi</button></div></div>
+    <div class="setrow"><span>Số điểm (1 đến 100)</span><div class="stp"><button type="button" data-n="-10">−10</button><button type="button" data-n="-1">−</button><b id="rgbCnt">--</b><button type="button" data-n="1">+</button><button type="button" data-n="10">+10</button></div></div>
+    <div class="setrow"><span>Thứ tự màu</span><select id="rgbOrd"><option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option><option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option></select></div>
+    <div class="setrow"><span>Giới hạn dòng điện</span><div class="stp"><button type="button" data-l="-5">−</button><b id="rgbLim">--</b><button type="button" data-l="5">+</button></div></div>
+    <div class="setrow"><span>Chế độ thu gọn</span><div class="seg" id="rgbFold" style="margin:0;min-width:150px"><button type="button" data-k="1">Mở</button><button type="button" data-k="0">Dừng lại</button></div></div>
+    <p class="hint2" id="rgbPow"></p>
+    <p class="hint2">Nếu chọn đỏ mà ra màu xanh lục thì đổi "Thứ tự màu" (thường là GRB). Giới hạn dòng giữ cho nguồn 5V 2A không bị quá tải: HMI tự giảm độ sáng khi vượt.</p>
+  </div>
+  <div class="actions"><button id="btnBackR" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="tmr">
+  <div class="sethead">ĐẾM NGƯỢC</div>
+  <div class="link" id="linkT"><i class="dot"></i><span id="linkTText">Chưa kết nối với HMI</span></div>
+  <div class="box">
+    <div class="bigtime" id="tmBig">00:05:00</div>
+    <div class="hint2" id="tmSub" style="text-align:center">—</div>
+    <div class="bar2"><i id="tmBar"></i></div>
+    <div id="tmEdit">
+      <div class="tfields">
+        <div class="tf"><small>GIỜ</small><button type="button" data-f="h" data-d="1">▲</button><b id="tmH">00</b><button type="button" data-f="h" data-d="-1">▼</button></div>
+        <div class="tf"><small>PHÚT</small><button type="button" data-f="m" data-d="1">▲</button><b id="tmM">05</b><button type="button" data-f="m" data-d="-1">▼</button></div>
+        <div class="tf"><small>GIÂY</small><button type="button" data-f="s" data-d="1">▲</button><b id="tmS">00</b><button type="button" data-f="s" data-d="-1">▼</button></div>
+      </div>
+      <div class="presets" id="tmPre"></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="primary" id="tmGo">BẮT ĐẦU</button>
+      <button type="button" class="danger" id="tmCancel">HỦY</button>
+    </div>
+  </div>
+  <p class="foot">Hết giờ thì HMI đổ chuông và màn LED 8 số hiện 00.00.00. Cũng bấm được ngay trên HMI. Cả hai luôn hiện giống nhau.</p>
+  <div class="actions"><button id="btnBackT" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="led">
+  <div class="sethead">MÀN LED 8 SỐ</div>
+  <div class="link" id="linkL"><i class="dot"></i><span id="linkLText">Chưa kết nối với HMI</span></div>
+  <div class="box">
+    <div class="rowsw"><div><b>Màn LED trên PLC 00</b><small id="ledSub">—</small></div>
+      <button type="button" class="sw" id="ledSw" aria-label="Bật hoặc tắt màn LED"><i></i></button></div>
+    <label class="sl"><span>Độ sáng (0 đến 15)</span><b id="ledBrV">--</b><input type="range" id="ledBr" min="0" max="15" value="8"></label>
+  </div>
+  <div class="box">
+    <h4>Thời gian hiện mỗi mục (giây)</h4>
+    <div class="setrow"><span>Giờ</span><div class="stp"><button type="button" data-lt="1" data-d="-5">−</button><b id="ledT1">--</b><button type="button" data-lt="1" data-d="5">+</button></div></div>
+    <div class="setrow"><span>Ngày dương lịch</span><div class="stp"><button type="button" data-lt="2" data-d="-5">−</button><b id="ledT2">--</b><button type="button" data-lt="2" data-d="5">+</button></div></div>
+    <div class="setrow"><span>Ngày âm lịch</span><div class="stp"><button type="button" data-lt="3" data-d="-5">−</button><b id="ledT3">--</b><button type="button" data-lt="3" data-d="5">+</button></div></div>
+    <div class="setrow"><span>Nhiệt độ (0 = ẩn)</span><div class="stp"><button type="button" data-lt="4" data-d="-5">−</button><b id="ledT4">--</b><button type="button" data-lt="4" data-d="5">+</button></div></div>
+    <p class="hint2">Khi chạy đếm ngược, màn LED tự hiện đếm ngược và quay lại như cũ khi xong.</p>
+  </div>
+  <div class="actions"><button id="btnBackL" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="ai">
+  <div class="sethead">TRỢ LÝ AI XIAOZHI</div>
+  <div class="link" id="linkA"><i class="dot"></i><span id="linkAText">Chưa kết nối với HMI</span></div>
+  <div class="box">
+    <div class="rowsw"><div><b>WiFi của PLC 00</b><small id="aiSub">—</small></div>
+      <button type="button" class="sw" id="aiSw" aria-label="Bật hoặc tắt WiFi PLC 00"><i></i></button></div>
+    <h4 style="margin-top:14px">Tiết kiệm điện</h4>
+    <div class="seg" id="aiMode"><button type="button" data-m="0">Không tự tắt</button><button type="button" data-m="1">Tự tắt sau 30 phút</button></div>
+    <div class="actions"><button type="button" class="primary" id="aiWake">Gọi trợ lý AI</button></div>
+    <p class="hint2">Tắt WiFi PLC 00 thì xiaozhi không dùng được, nhưng đèn nối dây và Bluetooth vẫn hoạt động.</p>
+  </div>
+  <div class="actions"><button id="btnBackA" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="sys">
+  <div class="sethead">TRẠNG THÁI HỆ THỐNG</div>
+  <div class="errbox" id="sysErr">Chưa có dữ liệu</div>
+  <div class="box" id="sysList"></div>
+  <div class="actions"><button id="btnResetSys" type="button" disabled>RESET lỗi</button></div>
+  <div class="actions"><button id="btnBackS" type="button">← Về Tiện ích</button></div>
+  </section>
+
