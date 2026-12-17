@@ -1,0 +1,67 @@
+APP DIEU KHIEN - GIAO DIEN v25
+===============================
+
+CACH CAP NHAT (khong can cai lai APK)
+1. Vao kho GitHub hub-app -> thu muc www -> Upload files, ghi de file app.html bang file app.html moi.
+   (hoac dung file hub-app_v25.zip: giai nen, keo tha thu muc www vao trang upload cua kho).
+2. Mo app -> Cai dat -> Kiem tra cap nhat -> bam "Ap dung giao dien moi".
+3. Neu giao dien moi bi loi 2 lan, app tu quay ve ban cu. Hoac Cai dat -> "Ve giao dien goc cua app".
+
+NOI DUNG MOI TRONG V25 (can HMI v2.14.0 tro len)
+- Bam o "PLC 03" tren trang Thiet bi se mo trang 8 NUT RF (RF 1 .. RF 8).
+  Moi lan bam la 1 lan bam-nha nut tren remote RF (gui lenh RF1..RF8). RF khong bao lai trang thai bat/tat.
+  Dau trang hien PLC 03 da ket noi / dang tim / chua dung. Nut "Ve Thiet bi" o cuoi trang.
+- Trang He thong van con trong tab Tien ich.
+
+NOI DUNG MOI TRONG V24 (cu) (can HMI v2.14.0 tro len)
+- Trang THIET BI: them o "PLC 03" giua PLC 02 va Bo chinh.
+  DA KET NOI (xanh) / DANG TIM (vang) / CHUA DUNG (xam) / CHO HMI CAP NHAT (HMI cu chua co kenh he thong).
+  Bam vao o PLC 03 se mo trang He thong.
+- Ma loi moi E04: "Mat Bluetooth PLC 03 (bo RF)".
+- Dem nguoc va man LED 88: HMI v2.14.0 da gui du lieu, nen cac o "Cho HMI cap nhat" trong tab Tien ich se hien that.
+- Man LED: T2, T3, T4 toi da 60 (T1 van toi da 90) cho khop HMI.
+- Sua loi tiem an: thu tu khai bao trang thai he thong de o PLC 03 khong bi loi khi vua nap trang.
+
+NOI DUNG MOI TRONG V23
+- Doi ten cho khop HMI: Node 1 -> PLC 01, Module 2 -> PLC 02, "Hub" -> "HMI",
+  the thiet bi truc tiep -> "BO CHINH . 4 THIET BI", "Den phu" -> "Den trang tri".
+  (Ten ban da tu dat trong app thi giu nguyen; rieng ten cu "Den phu" tu doi thanh "Den trang tri".)
+- Thanh duoi co 6 tab: Man chinh, Thiet bi, Tien ich, PLC 01, PLC 02, Cai dat.
+- Tab TIEN ICH gom 5 trang:
+  1) Den RGB: bat/tat, do sang, toc do, tab Tinh (chon mau, do dam), Chuyen / Nuoc / Chay (chay xuoi) / Duoi / Chay vong (10 bang mau, chieu xuoi/nguoc),
+     tab Nhac (Truc tiep / Ben ngoai, 8 kieu nhay, do nhay), phan Cai dat day den: Ten, So diem 1..100,
+     Thu tu mau (RGB/RBG/GRB/GBR/BRG/BGR), Gioi han dong dien, Che do thu gon (Mo / Dung lai).
+  2) Dem nguoc: dat gio/phut/giay, mau 1-5-10-15-30 phut, Bat dau / Tam dung / Tiep tuc / Huy / Tat chuong.
+  3) Man LED 8 so: bat/tat, do sang 0..15, thoi gian hien gio / ngay duong / ngay am / nhiet do.
+  4) Tro ly AI: bat/tat WiFi cua PLC 00, che do khong tu tat / tu tat sau 30 phut, nut goi tro ly.
+  5) He thong: tinh trang HMI, PLC 00..04, ma loi E01..E12, nut RESET loi.
+- App HOAN TOAN TUONG THICH voi firmware HMI v2.12.x hien tai: cac trang moi se hien "Cho HMI cap nhat"
+  cho den khi HMI v2.13 tro len gui du lieu. Cac tab cu (Man chinh, Thiet bi, PLC 01, PLC 02) van chay nhu truoc.
+
+---------------------------------------------------------------
+GIAO THUC BLUETOOTH MOI (de lam HMI v2.13 cho khop). PIN van la "PIN:LENH".
+Dich vu 6e400101-b5a3-f393-e0a9-e50e24dcca9e. Moi kenh moi: doc + notify, toi da 20 byte.
+
+  6e40010e  "G" bat(1) sang(3) toc do(3) hieu ung(2) mau RRGGBB(6) chieu(1)        vd G1060050 12 00ff00 0
+  6e40010f  "H" so diem(3) thu tu mau(1: 0 RGB,1 RBG,2 GRB,3 GBR,4 BRG,5 BGR) gioi han dong x0.1A(2) thu gon(1: 1 Mo) ten(<=12 byte)
+  6e400110  "Q" nguon nhac(1: 0 truc tiep, 1 ben ngoai) do nhay(3)
+  6e400111  "K" trang thai(1: 0 cho,1 chay,2 tam dung,3 het gio) dat(6, giay) con lai(6, giay)   - gui moi 1 giay khi dang chay
+  6e400112  "W" bat(1) sang(2: 00..15) t1(2) t2(2) t3(2) t4(2)                  Man LED 8 so (giay moi muc)
+  6e400113  "Z" PLC00 noi(1) PLC03(1: 0 chua dung,1 chua noi,2 da noi) PLC04(1) ma loi(2) xiaozhi WiFi(1) xiaozhi che do(1: 1 tu tat 30 phut)
+            ma loi: 00 binh thuong, 01 mat UART PLC 00, 02 mat BLE PLC 01, 03 mat BLE PLC 02, 10 LDR, 11 DS3231, 12 AHT30
+
+Lenh ghi (kenh lenh 6e400104):
+  RGB=0/1  RGBB=5..100  RGBS=1..100  RGBC=rrggbb  RGBF=nn  RGBD=0/1 (chieu)
+  RGBN=1..100 (so diem)  RGBO=0..5 (thu tu mau)  RGBL=5..40 (gioi han dong x0.1A)  RGBK=0/1 (thu gon)
+  RGBT=ten  RGBM=0/1 (nguon nhac)  RGBV=0..100 (do nhay)
+  TMRS=giay (dat, 0..359999)  TMR=1 (bat dau)  TMR=P (tam dung / tiep tuc)  TMR=0 (huy hoac tat chuong)
+  LED=0/1  LEDB=0..15  LEDT1..LEDT4=giay
+  XZ=0/1 (WiFi PLC 00)  XZM=0/1 (che do)  XZW (goi tro ly)
+  RESET (xoa loi, da co)
+
+Ma hieu ung nn (RGBF):  00 tinh | 10..59 = kieu*10 + bang mau
+  kieu: 1 Chuyen, 2 Nuoc, 3 Chay (chay xuoi), 4 Duoi, 5 Chay vong
+  bang mau 0..9: 0 bay mau, 1 do-luc-lam, 2 sau mau, 3 trang-lo-trang, 4 trang-do-trang, 5 do, 6 luc, 7 lam, 8 vang, 9 tim
+  60..67 nhac: 60/61 Nang luong 1/2, 62/63 Nhip dieu 1/2, 64/65 Pho 1/2, 66/67 Cuon 1/2 | 70 tu dong doi
+
+Ghi chu: app giu gia tri ma ban vua keo trong 1,5 giay, nen HMI gui trang thai cu ve khong lam thanh keo bi giat.

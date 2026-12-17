@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="ui-version" content="24">
+<meta name="ui-version" content="25">
 <title>Trung tâm điều khiển thông minh</title>
 <style>
   :root {
@@ -452,6 +452,14 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   <div class="actions"><button id="btnBackA" type="button">← Về Tiện ích</button></div>
   </section>
 
+  <section class="tabpane" data-tab="rf">
+  <div class="sethead">PLC 03 · 8 NÚT RF</div>
+  <div class="errbox" id="rfState">Chưa kết nối</div>
+  <div class="grid" id="rfGrid"></div>
+  <p class="hint" style="font-size:12px;opacity:.7;margin:10px 2px">Mỗi lần bấm là 1 lần bấm-nhả nút trên remote RF. RF không báo lại trạng thái bật/tắt.</p>
+  <div class="actions"><button id="btnBackF" type="button">← Về Thiết bị</button></div>
+  </section>
+
   <section class="tabpane" data-tab="sys">
   <div class="sethead">TRẠNG THÁI HỆ THỐNG</div>
   <div class="errbox" id="sysErr">Chưa có dữ liệu</div>
@@ -590,7 +598,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
 
   const sy = { got: false, up: 0, p3: 0, p4: 0, err: 0, xzWifi: 0, xzMode: 0 };   // trạng thái hệ thống từ HMI (kênh Z): PLC 00, PLC 03, lỗi, xiaozhi
   // ---- ô KẾT NỐI: PLC 01, PLC 02, PLC 03, Bo chính (giống ô KẾT NỐI ESP trên HMI) ----
-  const linkTiles = [['esp', 'PLC 01'], ['mod2', 'PLC 02'], ['sys', 'PLC 03'], ['dir', 'Bo chính']].map(([tab, name]) => {
+  const linkTiles = [['esp', 'PLC 01'], ['mod2', 'PLC 02'], ['rf', 'PLC 03'], ['dir', 'Bo chính']].map(([tab, name]) => {
     const el = document.createElement('div');
     el.className = 'card off disc';
     el.setAttribute('role', 'button'); el.tabIndex = 0;
@@ -1227,10 +1235,37 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     sy.got = true; sy.up = +m[1]; sy.p3 = +m[2]; sy.p4 = +m[3]; sy.err = +m[4];
     if (Date.now() >= (sy.holdUntil || 0)) { sy.xzWifi = +m[5]; sy.xzMode = +m[6]; }
     renderSys(); renderAi(); renderUtil();
-    try { renderLinks(); } catch (e) {}
+    try { renderLinks(); rfRender(); } catch (e) {}
   }
   $('btnResetSys').addEventListener('click', () => { if (connected && window.confirm('Xóa lỗi các thiết bị đang báo lỗi?')) send('RESET'); });
   $('btnBackS').addEventListener('click', () => showTab('util'));
+
+  // ---- PLC 03: 8 nút RF (HMI v2.8+ nhận lệnh RF1..RF8, bấm-nhả 1 lần) ----
+  const rfBtns = [];
+  const rfFlash = {};
+  for (let k = 0; k < 8; k++) {
+    const el = document.createElement('div');
+    el.className = 'card off'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.innerHTML = '<div class="ic">📡</div><div class="top"><span class="name"></span></div><div class="state" style="font-size:15px">BẤM</div>';
+    el.querySelector('.name').textContent = 'RF ' + (k + 1);
+    el.addEventListener('click', () => {
+      if (!connected) { say('Chưa kết nối HMI.'); return; }
+      if (sy.got && sy.p3 !== 2) { say('PLC 03 chưa kết nối, lệnh có thể không được gửi đi.'); }
+      rfFlash[k] = Date.now() + 900; rfRender(); setTimeout(rfRender, 950);
+      lastKind = 'rf'; send('RF' + (k + 1));
+    });
+    $('rfGrid').appendChild(el); rfBtns.push(el);
+  }
+  function rfRender() {
+    const on = sy.got && sy.p3 === 2;
+    $('rfState').textContent = !connected ? 'Chưa kết nối HMI' : (!sy.got ? 'Chờ HMI cập nhật (v2.14 trở lên)' : (on ? 'PLC 03 đã kết nối' : (sy.p3 === 1 ? 'PLC 03 đang tìm...' : 'PLC 03 chưa dùng')));
+    rfBtns.forEach((el, k) => {
+      const f = (rfFlash[k] || 0) > Date.now();
+      el.className = 'card ' + (f ? 'on' : (connected ? 'wait' : 'off'));
+      el.querySelector('.state').textContent = f ? 'ĐÃ BẤM' : 'BẤM';
+    });
+  }
+  $('btnBackF').addEventListener('click', () => showTab('dev'));
   function renderSys() {
     const rows = [];
     const row = (cls, name, st) => rows.push('<div class="sysrow ' + cls + '"><i class="dot"></i><b>' + name + '</b><em>' + st + '</em></div>');
@@ -1285,6 +1320,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   function newReset() { rgb.got = false; rgb.gotH = false; tm.got = false; tm.st = 0; lc.got = false; sy.got = false; }
 
   function setConn(kind, text) {
+    try { rfRender(); } catch (e) {}
     pill.className = 'pill' + (kind ? ' ' + kind : '');
     pillText.textContent = text;
     $('setConn').textContent = text;
@@ -1462,9 +1498,10 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   // ---- tab dưới ----
   function showTab(t) {
     document.querySelectorAll('.tabpane').forEach((e) => e.classList.toggle('act', e.dataset.tab === t));
-    const SUBT = { rgb: 'util', tmr: 'util', led: 'util', ai: 'util', sys: 'util', dir: 'dev' };
+    const SUBT = { rgb: 'util', tmr: 'util', led: 'util', ai: 'util', sys: 'util', dir: 'dev', rf: 'dev' };
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('act', b.dataset.t === (SUBT[t] || t)));
     try { localStorage.setItem('tab', t); } catch (e) {}
+    if (t === 'rf') { try { rfRender(); } catch (e) {} }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('.home .mod').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.go)));
