@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="ui-version" content="22">
+<meta name="ui-version" content="23">
 <title>Trung tâm điều khiển thông minh</title>
 <style>
   :root {
@@ -184,6 +184,73 @@
   .card.on { background: rgba(15, 60, 44, .62); }
   .card.wait { background: rgba(60, 48, 8, .6); }
   .card.err { background: rgba(70, 22, 36, .66); }
+
+  /* ===== v23: tab Tiện ích, Đèn RGB, Đếm ngược, Màn LED, Trợ lý AI, Trạng thái ===== */
+  .tabs button { font-size: 10px; padding: 6px 1px; }
+  .tabs button .ti { font-size: 20px; }
+  .rowsw { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rowsw b { display: block; font-size: 16px; }
+  .rowsw small { color: var(--muted); font-size: 12px; }
+  .sw { width: 58px; height: 32px; padding: 0; border-radius: 16px; position: relative; flex: none; background: #2a3358; border-color: var(--line); }
+  .sw i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #9aa6cf; transition: left .15s, background .15s; }
+  .sw.on { background: #146c43; border-color: var(--on); }
+  .sw.on i { left: 29px; background: var(--on); }
+  .sw:disabled { opacity: .4; }
+  .prev { height: 14px; border-radius: 7px; margin: 12px 0 4px; background: #222; border: 1px solid var(--line); }
+  .sl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin-top: 12px; font-size: 14px; }
+  .sl span { color: var(--muted); }
+  .sl b { font-size: 15px; }
+  .sl input[type=range] { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: var(--blue); background: transparent; }
+  .sl input[type=range]:disabled { opacity: .4; }
+  .sl.hue input[type=range] { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; margin: 10px 0;
+    background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+  .sl.hue input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid #223; }
+  .sl.sat input[type=range] { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; margin: 10px 0; background: linear-gradient(90deg, #fff, var(--hue, #f00)); }
+  .sl.sat input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid #223; }
+  .etabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; padding-bottom: 2px; }
+  .etabs button { flex: none; padding: 8px 12px; font-size: 13px; font-weight: 700; border-radius: 999px; background: var(--card); }
+  .etabs button.act { background: var(--blue); border-color: var(--blue); color: #04101f; }
+  .seg { display: flex; gap: 6px; margin: 8px 0; }
+  .seg button { flex: 1; padding: 9px 4px; font-size: 13px; font-weight: 700; background: #0e1530; color: #8a95b8; }
+  .seg button.act { background: var(--blue); border-color: var(--blue); color: #04101f; }
+  .rgbp { display: none; }
+  .rgbp.act { display: block; }
+  .pals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pal { padding: 8px; border-radius: 12px; background: #0e1530; border: 1.5px solid var(--line); cursor: pointer; font-size: 12px; color: var(--muted); }
+  .pal i { display: block; height: 12px; border-radius: 6px; margin-bottom: 6px; }
+  .pal.act { border-color: var(--blue); color: var(--text); background: rgba(74, 168, 255, .16); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .swatches button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); }
+  .hint2 { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .stp { display: flex; align-items: center; gap: 6px; }
+  .stp button { min-width: 40px; padding: 8px 6px; font-size: 16px; font-weight: 700; }
+  .stp b { min-width: 52px; text-align: center; font-size: 16px; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .setrow:first-of-type { border-top: 0; }
+  .setrow > span { color: var(--muted); }
+  .setrow select { font: inherit; color: var(--text); background: #0e1530; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .bigtime { text-align: center; font-size: 54px; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+  .bigtime.done { color: var(--err); }
+  .bigtime.run { color: var(--on); }
+  .bigtime.pause { color: var(--warn); }
+  .tfields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .tf { text-align: center; padding: 6px; border-radius: 12px; background: #0e1530; border: 1px solid var(--line); }
+  .tf small { display: block; color: var(--muted); font-size: 11px; }
+  .tf b { display: block; font-size: 26px; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .tf button { width: 100%; padding: 6px 0; font-size: 16px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .presets button { flex: 1; min-width: 56px; padding: 9px 4px; font-size: 13px; font-weight: 700; }
+  .bar2 { height: 10px; border-radius: 5px; background: #0e1530; overflow: hidden; margin: 12px 0 6px; border: 1px solid var(--line); }
+  .bar2 i { display: block; height: 100%; width: 0; background: var(--on); transition: width .25s linear; }
+  .sysrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .sysrow:first-of-type { border-top: 0; }
+  .sysrow .dot { flex: none; }
+  .sysrow.g .dot { background: var(--on); box-shadow: 0 0 8px var(--on); }
+  .sysrow.y .dot { background: var(--warn); }
+  .sysrow.r .dot { background: var(--err); }
+  .sysrow em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 13px; text-align: right; }
+  .errbox { padding: 12px; border-radius: 12px; border: 1px solid var(--on); font-size: 14px; margin-bottom: 12px; background: rgba(15, 60, 44, .5); }
+  .errbox.bad { border-color: var(--err); background: rgba(70, 22, 36, .66); }
 </style>
 </head>
 <body>
@@ -201,7 +268,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
 </script>
 <main>
   <h1><img src="logo.png" alt="" onerror="this.style.display='none'" style="width:34px;height:34px;vertical-align:middle;margin-right:8px;border-radius:50%">Trung tâm điều khiển thông minh</h1>
-  <p class="sub">Xem màn hình chính, điều khiển hub, Node 1 và Module 2 qua Bluetooth</p>
+  <p class="sub">Xem màn hình chính, điều khiển HMI, PLC 01 và PLC 02 qua Bluetooth</p>
 
   <div id="warn"></div>
 
@@ -224,16 +291,16 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
         <div class="wxt" id="hWx">Chưa có dữ liệu</div><div class="wxs" id="hWxs"></div></div>
     </div>
     <div class="mods">
-      <button type="button" class="mod" id="mN1" data-go="esp"><b>NODE 1 · 11 KÊNH</b><div class="mv" id="mN1v">--</div><small id="mN1s">Chưa kết nối</small></button>
-      <button type="button" class="mod" id="mN2" data-go="mod2"><b>MODULE 2 · 4 RƠ LE</b><div class="mv" id="mN2v">--</div><small id="mN2s">Chưa kết nối</small></button>
-      <button type="button" class="mod" id="mD" data-go="dir" style="grid-column:1/-1"><b>THIẾT BỊ TRỰC TIẾP · 4 ĐÈN</b><div class="mv" id="mDv">--</div><small id="mDs">Chưa kết nối</small></button>
+      <button type="button" class="mod" id="mN1" data-go="esp"><b>PLC 01 · 11 KÊNH</b><div class="mv" id="mN1v">--</div><small id="mN1s">Chưa kết nối</small></button>
+      <button type="button" class="mod" id="mN2" data-go="mod2"><b>PLC 02 · 4 RƠ LE</b><div class="mv" id="mN2v">--</div><small id="mN2s">Chưa kết nối</small></button>
+      <button type="button" class="mod" id="mD" data-go="dir" style="grid-column:1/-1"><b>BO CHÍNH · 4 THIẾT BỊ</b><div class="mv" id="mDv">--</div><small id="mDs">Chưa kết nối</small></button>
     </div>
     <div class="chips">
       <div class="chip" id="cBat"><span class="bat" id="batIc"><b id="batFill"></b></span><span id="batTxt">Pin --%</span></div>
       <div class="chip" id="cWifi"><i></i><span id="wifiTxt">WiFi</span></div>
       <div class="chip" id="cNet"><i></i><span id="netTxt">Internet</span></div>
-      <div class="chip" id="cNode"><i></i><span id="nodeTxt">Node 1</span></div>
-      <div class="chip" id="cMod2"><i></i><span id="mod2Txt">Module 2</span></div>
+      <div class="chip" id="cNode"><i></i><span id="nodeTxt">PLC 01</span></div>
+      <div class="chip" id="cMod2"><i></i><span id="mod2Txt">PLC 02</span></div>
       <div class="chip" id="cHw"><i></i><span id="hwTxt">Phần cứng</span></div>
     </div>
   </div>
@@ -248,38 +315,149 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   </section>
 
   <section class="tabpane" data-tab="esp">
-  <div class="sethead">Node 1 · kênh GPIO</div>
-  <div class="link" id="link"><i class="dot"></i><span id="linkText">Chưa kết nối với hub</span><span class="cnt" id="cnt"></span></div>
+  <div class="sethead">PLC 01 · kênh GPIO</div>
+  <div class="link" id="link"><i class="dot"></i><span id="linkText">Chưa kết nối với HMI</span><span class="cnt" id="cnt"></span></div>
 
   <div class="grid" id="grid"></div>
 
   <div class="actions">
-    <button id="btnAllOff" class="danger" disabled>Tắt tất cả Node 1</button>
+    <button id="btnAllOff" class="danger" disabled>Tắt tất cả PLC 01</button>
     <button id="btnReset" disabled>RESET lỗi</button>
     <button id="btnEdit">Đặt tên kênh</button>
   </div>
   </section>
 
   <section class="tabpane" data-tab="mod2">
-  <div class="sethead">Module 2 · 4 rơ le</div>
-  <div class="link" id="link2"><i class="dot"></i><span id="link2Text">Chưa kết nối với hub</span><span class="cnt" id="cnt2"></span></div>
+  <div class="sethead">PLC 02 · 4 rơ le</div>
+  <div class="link" id="link2"><i class="dot"></i><span id="link2Text">Chưa kết nối với HMI</span><span class="cnt" id="cnt2"></span></div>
   <div class="grid" id="grid2"></div>
   <div class="actions">
-    <button id="btnAllOff2" class="danger" disabled>Tắt tất cả Module 2</button>
+    <button id="btnAllOff2" class="danger" disabled>Tắt tất cả PLC 02</button>
     <button id="btnEdit2">Đặt tên kênh</button>
   </div>
   </section>
 
   <section class="tabpane" data-tab="dir">
-  <div class="sethead">Thiết bị trực tiếp · 4 đèn</div>
-  <div class="link" id="linkD"><i class="dot"></i><span id="linkDText">Chưa kết nối với hub</span><span class="cnt" id="cntD"></span></div>
+  <div class="sethead">Bo chính · 4 thiết bị</div>
+  <div class="link" id="linkD"><i class="dot"></i><span id="linkDText">Chưa kết nối với HMI</span><span class="cnt" id="cntD"></span></div>
   <div class="grid" id="gridD"></div>
   <div class="actions">
     <button id="btnAllOffD" class="danger" disabled>Tắt tất cả</button>
     <button id="btnEditD">Đặt tên</button>
   </div>
   <div class="actions"><button id="btnBackD" type="button">← Về Thiết bị</button></div>
-  <p class="foot">Đèn nối thẳng vào bo trung gian xiaozhi, hub điều khiển qua dây nên vẫn dùng được khi mất Internet. Cần hub từ v24.3.</p>
+  <p class="foot">Đèn nối thẳng vào PLC 00 (bo trung gian), HMI điều khiển qua dây UART nên vẫn dùng được khi mất Internet.</p>
+  </section>
+
+  <section class="tabpane" data-tab="util">
+  <div class="sethead">TIỆN ÍCH</div>
+  <div class="grid" id="utilGrid"></div>
+  <p class="foot">Các tiện ích này cần firmware HMI mới (v2.13 trở lên). Thẻ nào ghi "Chờ HMI cập nhật" nghĩa là HMI chưa gửi dữ liệu.</p>
+  </section>
+
+  <section class="tabpane" data-tab="rgb">
+  <div class="sethead">ĐÈN RGB</div>
+  <div class="link" id="linkR"><i class="dot"></i><span id="linkRText">Chưa kết nối với HMI</span><span class="cnt" id="cntR"></span></div>
+  <div class="box">
+    <div class="rowsw"><div><b id="rgbName">Đèn RGB</b><small id="rgbSub">—</small></div>
+      <button type="button" class="sw" id="rgbSw" aria-label="Bật hoặc tắt đèn RGB"><i></i></button></div>
+    <div class="prev" id="rgbPrev"></div>
+    <label class="sl"><span>Độ sáng</span><b id="rgbBriV">--</b><input type="range" id="rgbBri" min="5" max="100" value="50"></label>
+    <label class="sl"><span>Tốc độ</span><b id="rgbSpdV">--</b><input type="range" id="rgbSpd" min="1" max="100" value="50"></label>
+  </div>
+  <div class="etabs" id="rgbTabs"></div>
+  <div class="box" id="rgbBox">
+    <div class="seg" id="rgbDirRow"><button type="button" data-d="0">Chiều xuôi</button><button type="button" data-d="1">Chiều ngược</button></div>
+    <div class="rgbp" data-p="0">
+      <div class="sl hue"><span>Màu</span><b id="rgbColTxt">#FF0000</b><input type="range" id="rgbHue" min="0" max="360" value="0"></div>
+      <div class="sl sat"><span>Độ đậm màu</span><b id="rgbSatV">100%</b><input type="range" id="rgbSat" min="0" max="100" value="100"></div>
+      <div class="swatches" id="rgbSw8"></div>
+    </div>
+    <div class="rgbp" data-p="1"></div><div class="rgbp" data-p="2"></div><div class="rgbp" data-p="3"></div>
+    <div class="rgbp" data-p="4"></div><div class="rgbp" data-p="5"></div>
+    <div class="rgbp" data-p="m">
+      <div class="seg" id="rgbSrc"><button type="button" data-s="0">Trực tiếp</button><button type="button" data-s="1">Bên ngoài</button></div>
+      <p class="hint2" id="rgbSrcHint"></p>
+      <div class="pals" id="rgbMus"></div>
+      <label class="sl"><span>Độ nhạy</span><b id="rgbSensV">--</b><input type="range" id="rgbSens" min="0" max="100" value="50"></label>
+    </div>
+  </div>
+  <div class="box">
+    <h4>Cài đặt dải đèn</h4>
+    <div class="setrow"><span>Tên</span><div class="stp"><b id="rgbSetName" style="min-width:0">—</b><button type="button" id="rgbBtnName">Đổi</button></div></div>
+    <div class="setrow"><span>Số điểm (1 đến 100)</span><div class="stp"><button type="button" data-n="-10">−10</button><button type="button" data-n="-1">−</button><b id="rgbCnt">--</b><button type="button" data-n="1">+</button><button type="button" data-n="10">+10</button></div></div>
+    <div class="setrow"><span>Thứ tự màu</span><select id="rgbOrd"><option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option><option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option></select></div>
+    <div class="setrow"><span>Giới hạn dòng điện</span><div class="stp"><button type="button" data-l="-5">−</button><b id="rgbLim">--</b><button type="button" data-l="5">+</button></div></div>
+    <div class="setrow"><span>Chế độ thu gọn</span><div class="seg" id="rgbFold" style="margin:0;min-width:150px"><button type="button" data-k="1">Mở</button><button type="button" data-k="0">Dừng lại</button></div></div>
+    <p class="hint2" id="rgbPow"></p>
+    <p class="hint2">Nếu chọn đỏ mà ra màu xanh lục thì đổi "Thứ tự màu" (thường là GRB). Giới hạn dòng giữ cho nguồn 5V 2A không bị quá tải: HMI tự giảm độ sáng khi vượt.</p>
+  </div>
+  <div class="actions"><button id="btnBackR" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="tmr">
+  <div class="sethead">ĐẾM NGƯỢC</div>
+  <div class="link" id="linkT"><i class="dot"></i><span id="linkTText">Chưa kết nối với HMI</span></div>
+  <div class="box">
+    <div class="bigtime" id="tmBig">00:05:00</div>
+    <div class="hint2" id="tmSub" style="text-align:center">—</div>
+    <div class="bar2"><i id="tmBar"></i></div>
+    <div id="tmEdit">
+      <div class="tfields">
+        <div class="tf"><small>GIỜ</small><button type="button" data-f="h" data-d="1">▲</button><b id="tmH">00</b><button type="button" data-f="h" data-d="-1">▼</button></div>
+        <div class="tf"><small>PHÚT</small><button type="button" data-f="m" data-d="1">▲</button><b id="tmM">05</b><button type="button" data-f="m" data-d="-1">▼</button></div>
+        <div class="tf"><small>GIÂY</small><button type="button" data-f="s" data-d="1">▲</button><b id="tmS">00</b><button type="button" data-f="s" data-d="-1">▼</button></div>
+      </div>
+      <div class="presets" id="tmPre"></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="primary" id="tmGo">BẮT ĐẦU</button>
+      <button type="button" class="danger" id="tmCancel">HỦY</button>
+    </div>
+  </div>
+  <p class="foot">Hết giờ thì HMI đổ chuông và màn LED 8 số hiện 00.00.00. Cũng bấm được ngay trên HMI. Cả hai luôn hiện giống nhau.</p>
+  <div class="actions"><button id="btnBackT" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="led">
+  <div class="sethead">MÀN LED 8 SỐ</div>
+  <div class="link" id="linkL"><i class="dot"></i><span id="linkLText">Chưa kết nối với HMI</span></div>
+  <div class="box">
+    <div class="rowsw"><div><b>Màn LED trên PLC 00</b><small id="ledSub">—</small></div>
+      <button type="button" class="sw" id="ledSw" aria-label="Bật hoặc tắt màn LED"><i></i></button></div>
+    <label class="sl"><span>Độ sáng (0 đến 15)</span><b id="ledBrV">--</b><input type="range" id="ledBr" min="0" max="15" value="8"></label>
+  </div>
+  <div class="box">
+    <h4>Thời gian hiện mỗi mục (giây)</h4>
+    <div class="setrow"><span>Giờ</span><div class="stp"><button type="button" data-lt="1" data-d="-5">−</button><b id="ledT1">--</b><button type="button" data-lt="1" data-d="5">+</button></div></div>
+    <div class="setrow"><span>Ngày dương lịch</span><div class="stp"><button type="button" data-lt="2" data-d="-5">−</button><b id="ledT2">--</b><button type="button" data-lt="2" data-d="5">+</button></div></div>
+    <div class="setrow"><span>Ngày âm lịch</span><div class="stp"><button type="button" data-lt="3" data-d="-5">−</button><b id="ledT3">--</b><button type="button" data-lt="3" data-d="5">+</button></div></div>
+    <div class="setrow"><span>Nhiệt độ (0 = ẩn)</span><div class="stp"><button type="button" data-lt="4" data-d="-5">−</button><b id="ledT4">--</b><button type="button" data-lt="4" data-d="5">+</button></div></div>
+    <p class="hint2">Khi chạy đếm ngược, màn LED tự hiện đếm ngược và quay lại như cũ khi xong.</p>
+  </div>
+  <div class="actions"><button id="btnBackL" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="ai">
+  <div class="sethead">TRỢ LÝ AI XIAOZHI</div>
+  <div class="link" id="linkA"><i class="dot"></i><span id="linkAText">Chưa kết nối với HMI</span></div>
+  <div class="box">
+    <div class="rowsw"><div><b>WiFi của PLC 00</b><small id="aiSub">—</small></div>
+      <button type="button" class="sw" id="aiSw" aria-label="Bật hoặc tắt WiFi PLC 00"><i></i></button></div>
+    <h4 style="margin-top:14px">Tiết kiệm điện</h4>
+    <div class="seg" id="aiMode"><button type="button" data-m="0">Không tự tắt</button><button type="button" data-m="1">Tự tắt sau 30 phút</button></div>
+    <div class="actions"><button type="button" class="primary" id="aiWake">Gọi trợ lý AI</button></div>
+    <p class="hint2">Tắt WiFi PLC 00 thì xiaozhi không dùng được, nhưng đèn nối dây và Bluetooth vẫn hoạt động.</p>
+  </div>
+  <div class="actions"><button id="btnBackA" type="button">← Về Tiện ích</button></div>
+  </section>
+
+  <section class="tabpane" data-tab="sys">
+  <div class="sethead">TRẠNG THÁI HỆ THỐNG</div>
+  <div class="errbox" id="sysErr">Chưa có dữ liệu</div>
+  <div class="box" id="sysList"></div>
+  <div class="actions"><button id="btnResetSys" type="button" disabled>RESET lỗi</button></div>
+  <div class="actions"><button id="btnBackS" type="button">← Về Tiện ích</button></div>
   </section>
 
   <section class="tabpane" data-tab="set">
@@ -287,9 +465,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   <div class="box">
     <h4>Mã PIN điều khiển</h4>
     <label class="pin" style="margin:6px 0 0">
-      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nhập mã PIN của hub">
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nhập mã PIN của HMI">
     </label>
-    <p>Mã PIN mặc định của hub là 1234 (đổi trực tiếp trên màn hình hub: Cài đặt → Bảo mật điều khiển). Chỉ cần khi gửi lệnh; xem thông tin thì không cần.</p>
+    <p>Mã PIN mặc định của HMI là 1234 (đổi trực tiếp trên màn hình HMI: Cài đặt → Bảo mật điều khiển). Chỉ cần khi gửi lệnh; xem thông tin thì không cần.</p>
   </div>
   <div class="box">
     <h4>Kết nối</h4>
@@ -305,9 +483,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     <div class="actions"><button id="btnApk" class="primary" style="display:none">Tải APK mới</button></div>
     <div class="actions"><button id="btnLog">Xem nhật ký gỡ lỗi</button></div>
     <p id="updMsg"></p>
-    <div class="actions"><button id="btnUiReset">Về giao diện gốc của app</button><button id="btnForget">Chọn lại hub</button></div>
+    <div class="actions"><button id="btnUiReset">Về giao diện gốc của app</button><button id="btnForget">Chọn lại HMI</button></div>
   </div>
-  <p class="foot">Trên hub: Bluetooth tự bật khi hub khởi động và tự tắt sau 5 phút nếu chưa có ai kết nối (bật lại ở Menu → Bluetooth). Mã PIN là REMOTE_PIN trong code hub. Tên kênh chỉ lưu trên điện thoại này. Trong app Android, hub đã chọn được lưu và tự nối lại. Trên Chrome cần Chrome Android hoặc máy tính (iPhone không hỗ trợ Web Bluetooth).</p>
+  <p class="foot">Trên HMI: Bluetooth tự bật khi HMI khởi động và tự tắt sau 5 phút nếu chưa có ai kết nối (bật lại ở Menu → Bluetooth). Mã PIN là REMOTE_PIN trong code HMI. Tên kênh chỉ lưu trên điện thoại này. Trong app Android, HMI đã chọn được lưu và tự nối lại. Trên Chrome cần Chrome Android hoặc máy tính (iPhone không hỗ trợ Web Bluetooth).</p>
   </section>
   <div id="msg" role="status"></div>
 </main>
@@ -315,8 +493,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
 <div class="tabs"><nav id="tabs">
   <button data-t="home" class="act"><span class="ti">🏠</span>Màn chính</button>
   <button data-t="dev"><span class="ti">💡</span>Thiết bị</button>
-  <button data-t="esp"><span class="ti">🔌</span>Node 1<span class="bd" id="bdEsp">!</span></button>
-  <button data-t="mod2"><span class="ti">🔆</span>Module 2<span class="bd" id="bdM2">!</span></button>
+  <button data-t="util"><span class="ti">🧰</span>Tiện ích</button>
+  <button data-t="esp"><span class="ti">🔌</span>PLC 01<span class="bd" id="bdEsp">!</span></button>
+  <button data-t="mod2"><span class="ti">🔆</span>PLC 02<span class="bd" id="bdM2">!</span></button>
   <button data-t="set"><span class="ti">⚙️</span>Cài đặt<span class="bd" id="bdSet">!</span></button>
 </nav></div>
 
@@ -326,23 +505,23 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   const CMD = '6e400104-b5a3-f393-e0a9-e50e24dcca9e';
   const STA = '6e400105-b5a3-f393-e0a9-e50e24dcca9e';   // trạng thái chung + kết quả lệnh
   const ESP = '6e400106-b5a3-f393-e0a9-e50e24dcca9e';   // trạng thái kênh ESP phụ
-  // thông tin màn hình chính của hub (bản firmware mới có gửi màn chính): T giờ ngày | M nhiệt ẩm thời tiết | Y hệ thống | L, l địa điểm (2 phần)
+  // thông tin màn hình chính của HMI (bản firmware mới có gửi màn chính): T giờ ngày | M nhiệt ẩm thời tiết | Y hệ thống | L, l địa điểm (2 phần)
   const INFO = ['6e400107', '6e400108', '6e400109', '6e40010a', '6e40010b'].map((p) => p + '-b5a3-f393-e0a9-e50e24dcca9e');
   const MAXCH = 16;
-  const MOD2 = '6e40010c-b5a3-f393-e0a9-e50e24dcca9e';   // trạng thái MODULE 2 (hub v23.9 trở lên): "F" + muốn + thực + nối
+  const MOD2 = '6e40010c-b5a3-f393-e0a9-e50e24dcca9e';   // trạng thái PLC 02 (HMI v23.9 trở lên): "F" + muốn + thực + nối
   const M2CH = 4;
-  const DIR = '6e40010d-b5a3-f393-e0a9-e50e24dcca9e';   // trạng thái THIẾT BỊ TRỰC TIẾP (hub v24.3 trở lên): "D" + nối(0/1) + thực(1 hex)
+  const DIR = '6e40010d-b5a3-f393-e0a9-e50e24dcca9e';   // trạng thái THIẾT BỊ TRỰC TIẾP (HMI v24.3 trở lên): "D" + nối(0/1) + thực(1 hex)
   const DIRCH = 4;
 
   const RESULT = {
     BADPIN: 'Sai mã PIN.',
     BADCMD: 'Lệnh không hợp lệ.',
-    NOLINK: 'Hub chưa nối được Node 1 (hoặc Module 2), chưa điều khiển được.',
+    NOLINK: 'HMI chưa nối được PLC, chưa điều khiển được.',
     AUTOLK: 'Thiết bị đang do chế độ TỰ ĐỘNG quản lý. Tắt TỰ ĐỘNG trước.',
     LOCKED: 'Thiết bị đang bị khóa do lỗi. Bấm RESET lỗi.',
     BUSY: 'Thiết bị đang xử lý, thử lại sau ít giây.',
     DRYWAIT: 'Máy sấy đang trong thời gian khóa an toàn, chưa bật lại được.',
-    NOAUTO: 'Chưa chọn thiết bị nào cho TỰ ĐỘNG. Chọn trên màn hình hub trước.',
+    NOAUTO: 'Chưa chọn thiết bị nào cho TỰ ĐỘNG. Chọn trên màn hình HMI trước.',
     AUTOLK2: 'Kênh này đang do TỰ ĐỘNG điều khiển. Tắt TỰ ĐỘNG trước.',
   };
 
@@ -351,19 +530,19 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   let connected = false, connecting = false, userOff = false;
   let want = 0, have = 0, linked = false, nch = 0, got = false, pump = 255;   // pump: cờ bơm (255 = chưa có)
   const PUMP_CH = 3;   // R4   // trạng thái kênh
-  let codes = null, lvl = 100, lvlHold = 0;      // trạng thái thiết bị trên hub (8 ký tự), độ sáng Đèn 1
-  // Thiết bị của chính hub (Đèn 2 / Quạt / Máy sấy nằm trên kênh R1..R3 của ESP phụ, đã có bên dưới)
+  let codes = null, lvl = 100, lvlHold = 0;      // trạng thái thiết bị trên HMI (8 ký tự), độ sáng Đèn 1
+  // Thiết bị của chính HMI (Đèn 2 / Quạt / Máy sấy nằm trên kênh R1..R3 của ESP phụ, đã có bên dưới)
   const HUBDEV = [
     { key: 'WIFI', idx: 0, name: 'Trạm phát WiFi', ctl: true, confirmOff: 'Tắt Trạm phát WiFi? Thiết bị đang dùng mạng này sẽ mất kết nối.' },
     { key: 'AUTO', idx: 6, name: 'Tự động', ctl: true, confirmOff: 'Tắt chế độ TỰ ĐỘNG? Các thiết bị do TỰ ĐỘNG quản lý sẽ bị tắt.' },
-    { key: 'NET',  idx: 7, name: 'Trực tuyến', ctl: false, hint: 'Hub có internet' },
+    { key: 'NET',  idx: 7, name: 'Trực tuyến', ctl: false, hint: 'HMI có internet' },
   ];
   let m2want = 0, m2have = 0, m2linked = false, m2got = false, m2editing = false;
   let dwant = 0, dhave = 0, dlinked = false, dgot = false, dediting = false, dHold = 0;   // THIẾT BỊ TRỰC TIẾP
   const RFCH0 = 4, RFN = 4;                // R5..R8 = nút RF 1..4 (chỉ bấm, không có trạng thái)
   const isRf = (i) => i >= RFCH0 && i < RFCH0 + RFN;
   const RFFLASH = {};                      // kênh RF -> mốc thời gian hiện "ĐÃ BẤM"
-  let lastKind = '';                       // loại lệnh vừa gửi (rf / dir) để báo lỗi dễ hiểu khi hub cũ
+  let lastKind = '';                       // loại lệnh vừa gửi (rf / dir) để báo lỗi dễ hiểu khi HMI cũ
   let queue = Promise.resolve();
   let msgTimer = 0;
   let editing = false;
@@ -375,13 +554,13 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   };
   let names = {};
   try { names = JSON.parse(store.get('names') || '{}') || {}; } catch (e) { names = {}; }
-  const DEFAULT = { 0: 'Đèn phòng khách', 1: 'Quạt', 2: 'Máy sấy', 3: 'Máy bơm', 4: 'Đèn xa phòng khách', 5: 'Đèn xa ngoài sân', 6: 'Đèn cổng', 7: 'Đèn vườn', 8: 'Đèn bếp', 9: 'Đèn cửa', 10: 'Đèn nhà tắm' };   // theo tên trong xiaozhi   // R1..R3 gắn sẵn thiết bị trên hub
+  const DEFAULT = { 0: 'Đèn phòng khách', 1: 'Quạt', 2: 'Máy sấy', 3: 'Máy bơm', 4: 'Đèn xa phòng khách', 5: 'Đèn xa ngoài sân', 6: 'Đèn cổng', 7: 'Đèn vườn', 8: 'Đèn bếp', 9: 'Đèn cửa', 10: 'Đèn nhà tắm' };   // theo tên trong xiaozhi   // R1..R3 gắn sẵn thiết bị trên HMI
   let m2names = {};
   try { m2names = JSON.parse(store.get('m2names') || '{}') || {}; } catch (e) { m2names = {}; }
   let dnames = {};
   try { dnames = JSON.parse(store.get('dnames') || '{}') || {}; } catch (e) { dnames = {}; }
-  const DIRDEF = ['Đèn bàn', 'Đèn dự phòng', 'Đèn khẩn cấp', 'Đèn phụ'];
-  const dNameOf = (i) => (dnames[i] && String(dnames[i]).trim()) || DIRDEF[i];
+  const DIRDEF = ['Đèn bàn', 'Đèn dự phòng', 'Đèn khẩn cấp', 'Đèn trang trí'];
+  const dNameOf = (i) => (dnames[i] && String(dnames[i]).trim() && !(i === 3 && dnames[i] === 'Đèn phụ') && String(dnames[i]).trim()) || DIRDEF[i];
   const m2NameOf = (i) => (m2names[i] && String(m2names[i]).trim()) || ('Kênh ' + (i + 1));
   const nameOf = (i) => (names[i] && String(names[i]).trim()) || DEFAULT[i] || ('R' + (i + 1));
 
@@ -392,7 +571,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   }
 
   const HUBICON = { WIFI: '📶', AUTO: '🔄', L1: '💡', BL: '🌙', NET: '🌐' };
-  // ---- thẻ thiết bị trên hub ----
+  // ---- thẻ thiết bị trên HMI ----
   const hubCards = HUBDEV.map((d) => {
     const el = document.createElement('div');
     el.className = 'card off disc' + (d.ctl ? '' : ' ro');
@@ -409,8 +588,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     return el;
   });
 
-  // ---- ô KẾT NỐI: Node 1 và Module 2 (giống ô KẾT NỐI ESP trên hub) ----
-  const linkTiles = [['esp', 'Node 1'], ['mod2', 'Module 2'], ['dir', 'Trực tiếp']].map(([tab, name]) => {
+  // ---- ô KẾT NỐI: PLC 01 và PLC 02 (giống ô KẾT NỐI ESP trên HMI) ----
+  const linkTiles = [['esp', 'PLC 01'], ['mod2', 'PLC 02'], ['dir', 'Bo chính']].map(([tab, name]) => {
     const el = document.createElement('div');
     el.className = 'card off disc';
     el.setAttribute('role', 'button'); el.tabIndex = 0;
@@ -424,7 +603,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   function renderLinks() {
     [[linkTiles[0], got, linked], [linkTiles[1], m2got, m2linked], [linkTiles[2], dgot, dlinked]].forEach(([el, g, l]) => {
       let cls = 'wait', st = 'ĐANG TÌM';
-      if (!connected) { cls = 'off disc'; st = 'CHƯA NỐI HUB'; }
+      if (!connected) { cls = 'off disc'; st = 'CHƯA NỐI HMI'; }
       else if (g && l) { cls = 'on'; st = 'ĐÃ KẾT NỐI'; }
       else if (!g) { cls = 'wait'; st = 'ĐANG KIỂM TRA'; }
       el.className = 'card ' + cls;
@@ -484,7 +663,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
       sendTimer = setTimeout(() => { send('L1P=' + lvl); }, 180);
     };
     const stop = () => { clearTimeout(holdDelay); clearInterval(holdRep); };
-    const iL1 = HUBDEV.findIndex((x) => x.key === 'L1');            // Đèn 1 (PWM) đã bỏ trên hub từ v23.20: không còn thẻ này
+    const iL1 = HUBDEV.findIndex((x) => x.key === 'L1');            // Đèn 1 (PWM) đã bỏ trên HMI từ v23.20: không còn thẻ này
     if (iL1 >= 0) hubCards[iL1].querySelectorAll('.step button').forEach((b) => {
       const dd = parseInt(b.dataset.d, 10);
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); bump(dd); holdDelay = setTimeout(() => { holdRep = setInterval(() => bump(dd), 130); }, 450); });
@@ -493,7 +672,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     });
   })();
 
-  // ---- dựng 16 thẻ, hiện đủ số kênh hub báo ----
+  // ---- dựng 16 thẻ, hiện đủ số kênh HMI báo ----
   const cards = [];
   for (let i = 0; i < MAXCH; i++) {
     const el = document.createElement('div');
@@ -588,21 +767,22 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     });
     const lk = $('link');
     lk.className = 'link' + (!connected ? '' : (linked ? ' ok' : ' wait'));
-    $('linkText').textContent = !connected ? 'Chưa kết nối với hub'
-      : (!got ? 'Đang đọc trạng thái...' : (linked ? 'Hub đã nối Node 1 (GPIO-NODE1)' : 'Hub đang tìm Node 1...'));
+    $('linkText').textContent = !connected ? 'Chưa kết nối với HMI'
+      : (!got ? 'Đang đọc trạng thái...' : (linked ? 'HMI đã nối PLC 01 (GPIO-NODE1)' : 'HMI đang tìm PLC 01...'));
     const nTotal = Math.max(0, n - (n > RFCH0 ? Math.min(RFN, n - RFCH0) : 0));        // không tính 4 nút RF
     $('cnt').textContent = connected && got && linked ? on + '/' + nTotal + ' BẬT' : '';
     $('btnAllOff').disabled = !(connected && got && linked);
     { const ok1 = connected && got && linked; $('mN1').className = 'mod' + (!connected || !got ? '' : (ok1 ? ' g' : ' y'));
       $('mN1v').textContent = ok1 ? on + '/' + nTotal + ' BẬT' : '--';
-      $('mN1s').textContent = !connected ? 'Chưa kết nối hub' : (!got ? 'Đang đọc...' : (ok1 ? 'Đã nối GPIO-NODE1' : 'Đang tìm Node 1...')); }
+      $('mN1s').textContent = !connected ? 'Chưa kết nối HMI' : (!got ? 'Đang đọc...' : (ok1 ? 'Đã nối GPIO-NODE1' : 'Đang tìm PLC 01...')); }
     $('bdEsp').parentNode.classList.toggle('has', connected && got && !linked);
     renderHome();
     renderM2();
     renderD();
+    try { renderNew(); } catch (e) { dbg("LOI renderNew: " + e.message); }
   }
 
-  // ---- MODULE 2 (4 rơ le): bật/tắt từng kênh ----
+  // ---- PLC 02 (4 rơ le): bật/tắt từng kênh ----
   const grid2 = $('grid2');
   const cards2 = [];
   for (let i = 0; i < M2CH; i++) {
@@ -631,15 +811,15 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     });
     const lk = $('link2'), ok = connected && m2got && m2linked;
     lk.className = 'link' + (!connected ? '' : (ok ? ' ok' : ' wait'));
-    $('link2Text').textContent = !connected ? 'Chưa kết nối với hub'
-      : (!m2got ? 'Hub chưa gửi trạng thái Module 2 (cần firmware v23.9 trở lên)' : (m2linked ? 'Hub đã nối Module 2 (GPIO-NODE2)' : 'Hub đang tìm Module 2...'));
+    $('link2Text').textContent = !connected ? 'Chưa kết nối với HMI'
+      : (!m2got ? 'HMI chưa gửi trạng thái PLC 02' : (m2linked ? 'HMI đã nối PLC 02 (GPIO-NODE2)' : 'HMI đang tìm PLC 02...'));
     $('cnt2').textContent = ok ? on + '/' + M2CH + ' BẬT' : '';
     $('btnAllOff2').disabled = !ok;
     $('mN2').className = 'mod' + (!connected || !m2got ? '' : (ok ? ' g' : ' y'));
     $('mN2v').textContent = ok ? on + '/' + M2CH + ' BẬT' : '--';
-    $('mN2s').textContent = !connected ? 'Chưa kết nối hub' : (!m2got ? 'Hub chưa gửi (cần v23.9)' : (ok ? 'Đã nối GPIO-NODE2' : 'Đang tìm Module 2...'));
+    $('mN2s').textContent = !connected ? 'Chưa kết nối HMI' : (!m2got ? 'HMI chưa gửi' : (ok ? 'Đã nối GPIO-NODE2' : 'Đang tìm PLC 02...'));
     $('bdM2').parentNode.classList.toggle('has', connected && m2got && !m2linked);
-    chip('cMod2', !connected || !m2got ? '' : (m2linked ? 'g' : 'y'), !connected || !m2got ? 'Module 2' : (m2linked ? 'Module 2: đã nối' : 'Module 2: chưa nối'), 'mod2Txt');
+    chip('cMod2', !connected || !m2got ? '' : (m2linked ? 'g' : 'y'), !connected || !m2got ? 'PLC 02' : (m2linked ? 'PLC 02: đã nối' : 'PLC 02: chưa nối'), 'mod2Txt');
   }
   function onMod2(text) {
     const m = /^F([0-9A-Fa-f])([0-9A-Fa-f])([01])/.exec(text);
@@ -649,15 +829,15 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   }
   function toggleM2(i) {
     if (!connected || !m2got) return;
-    if (!m2linked) { say('Hub chưa nối được Module 2, chưa điều khiển được.'); return; }
+    if (!m2linked) { say('HMI chưa nối được PLC 02, chưa điều khiển được.'); return; }
     const isOn = bit(m2want, i) === 1;
-    m2want = isOn ? (m2want & ~(1 << i)) : (m2want | (1 << i));   // hiện "..." ngay, hub sẽ xác nhận lại
+    m2want = isOn ? (m2want & ~(1 << i)) : (m2want | (1 << i));   // hiện "..." ngay, HMI sẽ xác nhận lại
     renderM2();
     send('M' + (i + 1) + '=' + (isOn ? 0 : 1));
   }
   $('btnAllOff2').addEventListener('click', () => {
     if (!connected || !m2linked) return;
-    if (!window.confirm('Tắt tất cả các kênh Module 2?')) return;
+    if (!window.confirm('Tắt tất cả các kênh PLC 02?')) return;
     m2want = 0; renderM2();
     send('MALL=0');
   });
@@ -692,7 +872,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   }
   function renderD() {
     try { renderLinks(); } catch (e) {}
-    const hold = Date.now() < dHold;                       // vừa bấm: giữ "..." tới khi hub xác nhận
+    const hold = Date.now() < dHold;                       // vừa bấm: giữ "..." tới khi HMI xác nhận
     let on = 0;
     cardsD.forEach((el, i) => {
       const w = bit(dwant, i), h = bit(dhave, i);
@@ -708,13 +888,13 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     });
     const ok = connected && dgot && dlinked, lk = $('linkD');
     lk.className = 'link' + (!connected ? '' : (ok ? ' ok' : ' wait'));
-    $('linkDText').textContent = !connected ? 'Chưa kết nối với hub'
-      : (!dgot ? 'Hub chưa gửi trạng thái thiết bị trực tiếp (cần hub v24.3 trở lên)' : (dlinked ? 'Hub đã nối bo trung gian' : 'Chưa kết nối với bo điều khiển'));
+    $('linkDText').textContent = !connected ? 'Chưa kết nối với HMI'
+      : (!dgot ? 'HMI chưa gửi trạng thái bo chính' : (dlinked ? 'HMI đã nối bo trung gian' : 'Chưa kết nối với bo điều khiển'));
     $('cntD').textContent = ok ? on + '/' + DIRCH + ' BẬT' : '';
     $('btnAllOffD').disabled = !ok;
     $('mD').className = 'mod' + (!connected || !dgot ? '' : (ok ? ' g' : ' y'));
     $('mDv').textContent = ok ? on + '/' + DIRCH + ' BẬT' : '--';
-    $('mDs').textContent = !connected ? 'Chưa kết nối hub' : (!dgot ? 'Hub chưa gửi (cần v24.3)' : (ok ? 'Đã nối bo trung gian' : 'Chưa kết nối với bo điều khiển'));
+    $('mDs').textContent = !connected ? 'Chưa kết nối HMI' : (!dgot ? 'HMI chưa gửi' : (ok ? 'Đã nối bo trung gian' : 'Chưa kết nối với bo điều khiển'));
   }
   function onDir(text) {
     const m = /^D([01])([0-9A-Fa-f])/.exec(text);
@@ -753,6 +933,344 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     renderD();
   });
   $('btnBackD').addEventListener('click', () => showTab('dev'));
+
+
+  // =====================================================================
+  // v23: TIỆN ÍCH MỚI (cần firmware HMI v2.13 trở lên; HMI cũ không có thì các trang chỉ hiện "Chờ HMI cập nhật")
+  //   Kênh Bluetooth mới (chỉ-đọc + notify, mỗi gói tối đa 20 byte):
+  //   6e40010e "G" bật(1) sáng(3) tốc độ(3) hiệu ứng(2) màu RRGGBB(6) chiều(1)           Đèn RGB: trạng thái
+  //   6e40010f "H" số điểm(3) thứ tự màu(1) giới hạn dòng x0.1A(2) thu gọn(1) tên(<=12)   Đèn RGB: cài đặt
+  //   6e400110 "Q" nguồn nhạc(1: 0 trực tiếp, 1 bên ngoài) độ nhạy(3)                      Đèn RGB: nhạc
+  //   6e400111 "K" trạng thái(1: 0 chờ, 1 chạy, 2 tạm dừng, 3 hết giờ) đặt(6 giây) còn(6 giây)   Đếm ngược
+  //   6e400112 "W" bật(1) sáng(2) t1(2) t2(2) t3(2) t4(2)                                  Màn LED 8 số
+  //   6e400113 "Z" PLC00 nối(1) PLC03(1) PLC04(1) mã lỗi(2) xiaozhi WiFi(1) xiaozhi chế độ(1)  Hệ thống + xiaozhi
+  //   Lệnh ghi (cùng kênh lệnh, dạng PIN:LỆNH): RGB=0/1 RGBB=5..100 RGBS=1..100 RGBC=rrggbb RGBF=nn RGBD=0/1
+  //     RGBN=1..100 RGBO=0..5 RGBL=5..40 RGBK=0/1 RGBT=tên RGBM=0/1 RGBV=0..100
+  //     TMRS=giây TMR=1 (bắt đầu) TMR=P (tạm dừng/tiếp tục) TMR=0 (hủy)
+  //     LED=0/1 LEDB=0..15 LEDT1..LEDT4=giây   XZ=0/1 XZM=0/1 XZW
+  //   Hiệu ứng nn: 0 tĩnh | 10..59 = kiểu(1 chuyển,2 nước,3 chảy,4 đuôi,5 chạy)*10 + bảng màu(0..9) | 60..67 nhạc | 70 tự đổi
+  // =====================================================================
+  const U_RGB = '6e40010e-b5a3-f393-e0a9-e50e24dcca9e', U_RGBH = '6e40010f-b5a3-f393-e0a9-e50e24dcca9e', U_MUS = '6e400110-b5a3-f393-e0a9-e50e24dcca9e';
+  const U_TMR = '6e400111-b5a3-f393-e0a9-e50e24dcca9e', U_LEDC = '6e400112-b5a3-f393-e0a9-e50e24dcca9e', U_SYS = '6e400113-b5a3-f393-e0a9-e50e24dcca9e';
+  const NEWCH = [[U_RGB, (t) => onRgb(t)], [U_RGBH, (t) => onRgbH(t)], [U_MUS, (t) => onMus(t)], [U_TMR, (t) => onTmr(t)], [U_LEDC, (t) => onLedc(t)], [U_SYS, (t) => onSys(t)]];
+
+  const NEED = 'Chờ HMI cập nhật';
+  const rgb = { got: false, on: 0, bri: 50, spd: 50, fx: 0, col: 'ff0000', dir: 0, gotH: false, cnt: 100, ord: 2, lim: 15, fold: 0, name: '', src: 0, sens: 50, tab: '0', hold: {} };
+  const tm = { got: false, st: 0, set: 300, rem: 300, at: 0, holdUntil: 0 };
+  const lc = { got: false, on: 1, br: 8, t: [35, 10, 10, 5], hold: {} };
+  const sy = { got: false, up: 0, p3: 0, p4: 0, err: 0, xzWifi: 0, xzMode: 0 };
+  const isHeld = (o, k) => Date.now() < ((o.hold && o.hold[k]) || 0);
+  const holdSet = (o, k, ms) => { o.hold[k] = Date.now() + (ms || 1500); };
+  const pad = (n, w) => String(n).padStart(w || 2, '0');
+  const cmdOK = (c) => { if (!connected) { say('Chưa kết nối với HMI.'); return false; } send(c); return true; };
+  const thr = {};
+  function sendT(key, c, ms) {                                    // kéo thanh trượt: gửi tối đa mỗi ms, luôn gửi giá trị cuối
+    const t = thr[key] || (thr[key] = { last: 0, tm: 0, c: '' });
+    t.c = c; clearTimeout(t.tm);
+    t.tm = setTimeout(() => { t.last = Date.now(); if (connected) send(t.c); }, Math.max(0, t.last + (ms || 120) - Date.now()));
+  }
+  function cutBytes(s, n) { let out = ''; for (const ch of s) { if (new TextEncoder().encode(out + ch).length > n) break; out += ch; } return out; }
+
+  // ---------- Đèn RGB ----------
+  const PAL = [
+    ['7 màu', 'linear-gradient(90deg,#f00,#f80,#ff0,#0f0,#0ff,#00f,#f0f)'],
+    ['Đỏ - Lục - Lam', 'linear-gradient(90deg,#f00,#0f0,#00f)'],
+    ['6 màu', 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f)'],
+    ['Trắng - Lơ - Trắng', 'linear-gradient(90deg,#fff,#0ff,#fff)'],
+    ['Trắng - Đỏ - Trắng', 'linear-gradient(90deg,#fff,#f00,#fff)'],
+    ['Đỏ', 'linear-gradient(90deg,#200,#f00)'],
+    ['Lục', 'linear-gradient(90deg,#020,#0f0)'],
+    ['Lam', 'linear-gradient(90deg,#002,#26f)'],
+    ['Vàng', 'linear-gradient(90deg,#220,#fd0)'],
+    ['Tím', 'linear-gradient(90deg,#202,#c0f)'],
+  ];
+  const KIND = [['0', 'Tĩnh'], ['1', 'Chuyển'], ['2', 'Nước'], ['3', 'Chảy'], ['4', 'Đuôi'], ['5', 'Chạy'], ['m', 'Nhạc']];
+  const KINDNAME = { 1: 'Chuyển', 2: 'Nước', 3: 'Chảy', 4: 'Đuôi', 5: 'Chạy' };
+  const MUS = ['Năng lượng 1', 'Năng lượng 2', 'Nhịp điệu 1', 'Nhịp điệu 2', 'Phổ 1', 'Phổ 2', 'Cuộn 1', 'Cuộn 2'];
+  const MUSG = ['linear-gradient(90deg,#0f0,#ff0,#f00)', 'linear-gradient(90deg,#00f,#0ff,#fff)', 'linear-gradient(90deg,#f00,#400,#f00)', 'linear-gradient(90deg,#f0f,#404,#f0f)',
+    'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f)', 'linear-gradient(90deg,#00f,#0ff,#0f0,#ff0,#f00)', 'linear-gradient(90deg,#222,#f80,#222)', 'linear-gradient(90deg,#222,#0cf,#222)'];
+  const SW8 = ['ff0000', 'ff8000', 'ffff00', '00ff00', '00ffff', '0000ff', 'ff00ff', 'ffffff'];
+  const hsv2hex = (h, s) => { s /= 100; const f = (n) => { const k = (n + h / 60) % 6; return 1 - s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    const to = (x) => pad(Math.round(x * 255).toString(16), 2); return to(f(5)) + to(f(3)) + to(f(1)); };
+  function hex2hs(hx) { const r = parseInt(hx.slice(0, 2), 16) / 255, g = parseInt(hx.slice(2, 4), 16) / 255, b = parseInt(hx.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+    if (d > 0) { if (mx === r) h = ((g - b) / d + 6) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; }
+    return [Math.round(h), mx === 0 ? 0 : Math.round(d / mx * 100)]; }
+  const fxGrad = (fx) => (fx === 0 ? 'linear-gradient(90deg,#' + rgb.col + ',#' + rgb.col + ')' : (fx >= 10 && fx < 60 ? PAL[fx % 10][1] : (fx >= 60 && fx < 68 ? MUSG[fx - 60] : 'linear-gradient(90deg,#f00,#0f0,#00f,#f0f,#f00)')));
+  const fxName = (fx) => (fx === 0 ? 'Tĩnh' : (fx >= 10 && fx < 60 ? KINDNAME[Math.floor(fx / 10)] + ' · ' + PAL[fx % 10][0] : (fx >= 60 && fx < 68 ? 'Nhạc · ' + MUS[fx - 60] : (fx === 70 ? 'Tự động đổi' : 'Hiệu ứng ' + fx))));
+
+  const rgbTabs = $('rgbTabs'), rgbBox = $('rgbBox');
+  KIND.forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = n;
+    b.addEventListener('click', () => { rgb.tab = k; renderRgb(); }); rgbTabs.appendChild(b); });
+  for (let p = 1; p <= 5; p++) {
+    const box = rgbBox.querySelector('.rgbp[data-p="' + p + '"]');
+    const g = document.createElement('div'); g.className = 'pals';
+    PAL.forEach((pl, q) => { const d = document.createElement('div'); d.className = 'pal'; d.dataset.fx = String(p * 10 + q);
+      d.innerHTML = '<i style="background:' + pl[1] + '"></i>' + pl[0]; d.addEventListener('click', () => setFx(p * 10 + q)); g.appendChild(d); });
+    if (p === 1) { const d = document.createElement('div'); d.className = 'pal'; d.dataset.fx = '70';
+      d.innerHTML = '<i style="background:linear-gradient(90deg,#f00,#0f0,#00f,#f0f,#f00)"></i>Tự động đổi hiệu ứng'; d.addEventListener('click', () => setFx(70)); g.appendChild(d); }
+    box.appendChild(g);
+  }
+  MUS.forEach((n, i) => { const d = document.createElement('div'); d.className = 'pal'; d.dataset.fx = String(60 + i);
+    d.innerHTML = '<i style="background:' + MUSG[i] + '"></i>' + n; d.addEventListener('click', () => setFx(60 + i)); $('rgbMus').appendChild(d); });
+  SW8.forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = '#' + c; b.setAttribute('aria-label', 'Màu #' + c);
+    b.addEventListener('click', () => setCol(c)); $('rgbSw8').appendChild(b); });
+
+  function setFx(fx) { rgb.fx = fx; holdSet(rgb, 'fx'); renderRgb(); cmdOK('RGBF=' + pad(fx, 2)); }
+  function setCol(c) { rgb.col = c; rgb.fx = 0; holdSet(rgb, 'col'); holdSet(rgb, 'fx'); renderRgb(); sendT('col', 'RGBC=' + c, 120); sendT('fx', 'RGBF=00', 120); }
+  $('rgbSw').addEventListener('click', () => { rgb.on = rgb.on ? 0 : 1; holdSet(rgb, 'on'); renderRgb(); cmdOK('RGB=' + rgb.on); });
+  $('rgbBri').addEventListener('input', () => { rgb.bri = +$('rgbBri').value; holdSet(rgb, 'bri'); $('rgbBriV').textContent = rgb.bri + '%'; sendT('bri', 'RGBB=' + rgb.bri, 120); });
+  $('rgbSpd').addEventListener('input', () => { rgb.spd = +$('rgbSpd').value; holdSet(rgb, 'spd'); $('rgbSpdV').textContent = rgb.spd + '%'; sendT('spd', 'RGBS=' + rgb.spd, 120); });
+  $('rgbSens').addEventListener('input', () => { rgb.sens = +$('rgbSens').value; holdSet(rgb, 'sens'); $('rgbSensV').textContent = rgb.sens + '%'; sendT('sens', 'RGBV=' + rgb.sens, 150); });
+  const colFromSliders = () => { const h = +$('rgbHue').value, s = +$('rgbSat').value; $('rgbSat').parentNode.style.setProperty('--hue', '#' + hsv2hex(h, 100)); setCol(hsv2hex(h, s)); };
+  $('rgbHue').addEventListener('input', colFromSliders);
+  $('rgbSat').addEventListener('input', colFromSliders);
+  $('rgbDirRow').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; rgb.dir = +b.dataset.d; holdSet(rgb, 'dir'); renderRgb(); cmdOK('RGBD=' + rgb.dir); });
+  $('rgbSrc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; rgb.src = +b.dataset.s; holdSet(rgb, 'src'); renderRgb(); cmdOK('RGBM=' + rgb.src); });
+  $('rgbFold').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; rgb.fold = +b.dataset.k; holdSet(rgb, 'fold'); renderRgb(); cmdOK('RGBK=' + rgb.fold); });
+  $('rgbOrd').addEventListener('change', () => { rgb.ord = +$('rgbOrd').value; holdSet(rgb, 'ord'); cmdOK('RGBO=' + rgb.ord); });
+  document.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => {
+    rgb.cnt = Math.max(1, Math.min(100, rgb.cnt + (+b.dataset.n))); holdSet(rgb, 'cnt', 2500); renderRgb(); sendT('cnt', 'RGBN=' + rgb.cnt, 400); }));
+  document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
+    rgb.lim = Math.max(5, Math.min(40, rgb.lim + (+b.dataset.l))); holdSet(rgb, 'lim', 2500); renderRgb(); sendT('lim', 'RGBL=' + rgb.lim, 400); }));
+  $('rgbBtnName').addEventListener('click', () => {
+    const v = window.prompt('Tên dải đèn (tối đa 12 ký tự)', rgb.name || '');
+    if (v === null) return;
+    rgb.name = cutBytes(v.trim(), 12); holdSet(rgb, 'name', 2500); store.set('rgbname', rgb.name); renderRgb(); cmdOK('RGBT=' + rgb.name);
+  });
+  $('btnBackR').addEventListener('click', () => showTab('util'));
+
+  function onRgb(t) {
+    const m = /^G([01])(\d{3})(\d{3})(\d{2})([0-9a-fA-F]{6})([01])/.exec(t);
+    if (!m) return;
+    rgb.got = true;
+    if (!isHeld(rgb, 'on')) rgb.on = +m[1];
+    if (!isHeld(rgb, 'bri')) rgb.bri = Math.max(5, Math.min(100, +m[2]));
+    if (!isHeld(rgb, 'spd')) rgb.spd = Math.max(1, Math.min(100, +m[3]));
+    if (!isHeld(rgb, 'fx')) rgb.fx = +m[4];
+    if (!isHeld(rgb, 'col')) rgb.col = m[5].toLowerCase();
+    if (!isHeld(rgb, 'dir')) rgb.dir = +m[6];
+    renderRgb(); renderUtil();
+  }
+  function onRgbH(t) {
+    const m = /^H(\d{3})(\d)(\d{2})([01])(.*)$/.exec(t);
+    if (!m) return;
+    rgb.gotH = true;
+    if (!isHeld(rgb, 'cnt')) rgb.cnt = Math.max(1, Math.min(100, +m[1]));
+    if (!isHeld(rgb, 'ord')) rgb.ord = Math.min(5, +m[2]);
+    if (!isHeld(rgb, 'lim')) rgb.lim = Math.max(5, Math.min(40, +m[3]));
+    if (!isHeld(rgb, 'fold')) rgb.fold = +m[4];
+    if (!isHeld(rgb, 'name')) rgb.name = m[5].trim();
+    renderRgb();
+  }
+  function onMus(t) {
+    const m = /^Q([01])(\d{3})/.exec(t);
+    if (!m) return;
+    if (!isHeld(rgb, 'src')) rgb.src = +m[1];
+    if (!isHeld(rgb, 'sens')) rgb.sens = Math.min(100, +m[2]);
+    renderRgb();
+  }
+  function renderRgb() {
+    const ok = connected && rgb.got;
+    $('linkR').className = 'link' + (!connected ? '' : (rgb.got ? ' ok' : ' wait'));
+    $('linkRText').textContent = !connected ? 'Chưa kết nối với HMI' : (rgb.got ? 'HMI đã nối dải đèn RGB' : NEED);
+    $('cntR').textContent = ok ? (rgb.on ? 'BẬT' : 'TẮT') : '';
+    $('rgbName').textContent = rgb.name || store.get('rgbname') || 'Đèn RGB';
+    $('rgbSub').textContent = ok ? fxName(rgb.fx) + ' · ' + rgb.cnt + ' đèn' : '—';
+    $('rgbSw').classList.toggle('on', !!rgb.on); $('rgbSw').disabled = !ok;
+    $('rgbPrev').style.background = fxGrad(rgb.fx); $('rgbPrev').style.opacity = rgb.on ? '1' : '.3';
+    if (document.activeElement !== $('rgbBri')) $('rgbBri').value = rgb.bri;
+    if (document.activeElement !== $('rgbSpd')) $('rgbSpd').value = rgb.spd;
+    if (document.activeElement !== $('rgbSens')) $('rgbSens').value = rgb.sens;
+    $('rgbBriV').textContent = ok ? rgb.bri + '%' : '--'; $('rgbSpdV').textContent = ok ? rgb.spd + '%' : '--'; $('rgbSensV').textContent = ok ? rgb.sens + '%' : '--';
+    ['rgbBri', 'rgbSpd', 'rgbSens', 'rgbHue', 'rgbSat'].forEach((id) => { $(id).disabled = !ok; });
+    rgbTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('act', b.dataset.k === rgb.tab));
+    rgbBox.querySelectorAll('.rgbp').forEach((p) => p.classList.toggle('act', p.dataset.p === rgb.tab));
+    $('rgbDirRow').style.display = /^[1-5]$/.test(rgb.tab) ? '' : 'none';
+    $('rgbDirRow').querySelectorAll('button').forEach((b) => b.classList.toggle('act', +b.dataset.d === rgb.dir));
+    rgbBox.querySelectorAll('.pal').forEach((d) => d.classList.toggle('act', ok && +d.dataset.fx === rgb.fx));
+    $('rgbSrc').querySelectorAll('button').forEach((b) => b.classList.toggle('act', +b.dataset.s === rgb.src));
+    $('rgbSrcHint').textContent = rgb.src === 0 ? 'Nháy theo nhạc đang phát trên HMI.' : 'Thu âm từ micro của HMI. Nhạc đang phát sẽ tạm dừng, muốn nghe lại thì bấm phát trên HMI.';
+    const hs = hex2hs(rgb.col);
+    if (document.activeElement !== $('rgbHue') && document.activeElement !== $('rgbSat')) { $('rgbHue').value = hs[0]; $('rgbSat').value = hs[1]; }
+    $('rgbSat').parentNode.style.setProperty('--hue', '#' + hsv2hex(hs[0], 100));
+    $('rgbColTxt').textContent = '#' + rgb.col.toUpperCase(); $('rgbSatV').textContent = hs[1] + '%';
+    // cài đặt
+    const okH = connected && rgb.gotH;
+    $('rgbSetName').textContent = rgb.name || store.get('rgbname') || '—';
+    $('rgbCnt').textContent = okH ? rgb.cnt : '--';
+    $('rgbOrd').value = String(rgb.ord);
+    $('rgbLim').textContent = okH ? (rgb.lim / 10).toFixed(1) + ' A' : '--';
+    $('rgbFold').querySelectorAll('button').forEach((b) => b.classList.toggle('act', +b.dataset.k === rgb.fold));
+    document.querySelectorAll('[data-n],[data-l],#rgbBtnName,#rgbOrd').forEach((b) => { b.disabled = !okH; });
+    $('rgbFold').querySelectorAll('button').forEach((b) => { b.disabled = !okH; });
+    $('rgbPow').textContent = okH ? 'Ước tính: ' + rgb.cnt + ' đèn sáng trắng tối đa khoảng ' + (rgb.cnt * 0.06).toFixed(1) + ' A. Giới hạn đang đặt ' + (rgb.lim / 10).toFixed(1) + ' A.' : '';
+    ['rgbDirRow', 'rgbSrc'].forEach((id) => $(id).querySelectorAll('button').forEach((b) => { b.disabled = !ok; }));
+    rgbBox.querySelectorAll('.pal,.swatches button').forEach((d) => { d.style.pointerEvents = ok ? '' : 'none'; d.style.opacity = ok ? '' : '.5'; });
+  }
+
+  // ---------- Đếm ngược ----------
+  const tmCur = () => (tm.st === 1 ? Math.max(0, tm.rem - (Date.now() - tm.at) / 1000) : (tm.st === 3 ? 0 : tm.rem));
+  const hms = (s) => { s = Math.max(0, Math.round(s)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]; };
+  [1, 5, 10, 15, 30].forEach((mn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = mn + ' phút';
+    b.addEventListener('click', () => tmSetVal(mn * 60)); $('tmPre').appendChild(b); });
+  function tmSetVal(sec) { if (tm.st !== 0) return; tm.set = Math.max(0, Math.min(359999, sec)); tm.rem = tm.set; tm.holdUntil = Date.now() + 2000; renderTmr(); sendT('tmrs', 'TMRS=' + tm.set, 500); }
+  document.querySelectorAll('#tmEdit .tf button').forEach((b) => b.addEventListener('click', () => {
+    if (tm.st !== 0 || !connected) return;
+    let [h, m, s] = hms(tm.set); const d = +b.dataset.d;
+    if (b.dataset.f === 'h') h = (h + d + 100) % 100; else if (b.dataset.f === 'm') m = (m + d + 60) % 60; else s = (s + d + 60) % 60;
+    tmSetVal(h * 3600 + m * 60 + s);
+  }));
+  $('tmGo').addEventListener('click', () => {
+    if (!connected || !tm.got) return;
+    if (tm.st === 0) { if (tm.set <= 0) { say('Đặt thời gian trước.'); return; } tm.st = 1; tm.rem = tm.set; tm.at = Date.now(); tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=1'); }
+    else if (tm.st === 1) { tm.rem = tmCur(); tm.st = 2; tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=P'); }
+    else if (tm.st === 2) { tm.st = 1; tm.at = Date.now(); tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=P'); }
+    else { tm.st = 0; tm.rem = tm.set; tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=0'); }
+  });
+  $('tmCancel').addEventListener('click', () => { if (!connected || !tm.got || tm.st === 0) return; tm.st = 0; tm.rem = tm.set; tm.holdUntil = Date.now() + 1500; renderTmr(); cmdOK('TMR=0'); });
+  $('btnBackT').addEventListener('click', () => showTab('util'));
+  function onTmr(t) {
+    const m = /^K([0-3])(\d{6})(\d{6})/.exec(t);
+    if (!m) return;
+    tm.got = true;
+    if (Date.now() >= tm.holdUntil) { tm.st = +m[1]; tm.set = +m[2]; tm.rem = +m[3]; tm.at = Date.now(); }
+    renderTmr(); renderUtil();
+  }
+  function renderTmr() {
+    const ok = connected && tm.got;
+    $('linkT').className = 'link' + (!connected ? '' : (tm.got ? ' ok' : ' wait'));
+    $('linkTText').textContent = !connected ? 'Chưa kết nối với HMI' : (tm.got ? 'HMI sẵn sàng' : NEED);
+    const cur = tmCur(), big = tm.st === 0 ? tm.set : Math.ceil(cur);
+    const [h, m, s] = hms(big);
+    $('tmBig').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+    $('tmBig').className = 'bigtime' + (tm.st === 1 ? ' run' : (tm.st === 2 ? ' pause' : (tm.st === 3 ? ' done' : '')));
+    const [sh, sm, ss] = hms(tm.set);
+    $('tmH').textContent = pad(sh); $('tmM').textContent = pad(sm); $('tmS').textContent = pad(ss);
+    $('tmEdit').style.display = tm.st === 0 ? '' : 'none';
+    let sub = 'Chọn thời gian rồi bấm BẮT ĐẦU';
+    if (tm.st === 1 || tm.st === 2) { const end = new Date(Date.now() + cur * 1000); sub = (tm.st === 2 ? 'Đang tạm dừng' : 'Xong lúc ' + pad(end.getHours()) + ':' + pad(end.getMinutes()) + ':' + pad(end.getSeconds())) + ' · đã đặt ' + pad(sh) + ':' + pad(sm) + ':' + pad(ss); }
+    else if (tm.st === 3) sub = 'HẾT GIỜ! HMI đang đổ chuông';
+    $('tmSub').textContent = ok ? sub : '—';
+    $('tmBar').style.width = (tm.st === 0 || tm.set <= 0 ? 0 : (tm.st === 3 ? 100 : Math.max(0, Math.min(100, (1 - cur / tm.set) * 100)))) + '%';
+    $('tmBar').style.background = tm.st === 2 ? 'var(--warn)' : (tm.st === 3 ? 'var(--err)' : 'var(--on)');
+    $('tmGo').textContent = tm.st === 0 ? 'BẮT ĐẦU' : (tm.st === 1 ? 'TẠM DỪNG' : (tm.st === 2 ? 'TIẾP TỤC' : 'TẮT CHUÔNG'));
+    $('tmGo').disabled = !ok; $('tmCancel').disabled = !ok || tm.st === 0;
+    $('tmCancel').style.display = tm.st === 3 ? 'none' : '';
+    document.querySelectorAll('#tmEdit button').forEach((b) => { b.disabled = !ok; });
+  }
+  setInterval(() => { if (document.querySelector('.tabpane.act[data-tab="tmr"]') && tm.st === 1) renderTmr(); }, 250);
+
+  // ---------- Màn LED 8 số ----------
+  $('ledSw').addEventListener('click', () => { lc.on = lc.on ? 0 : 1; holdSet(lc, 'on'); renderLed(); cmdOK('LED=' + lc.on); });
+  $('ledBr').addEventListener('input', () => { lc.br = +$('ledBr').value; holdSet(lc, 'br'); $('ledBrV').textContent = lc.br; sendT('ledb', 'LEDB=' + lc.br, 150); });
+  document.querySelectorAll('[data-lt]').forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.lt - 1, lo = i === 0 ? 5 : 0;
+    lc.t[i] = Math.max(lo, Math.min(90, lc.t[i] + (+b.dataset.d))); holdSet(lc, 't' + i, 2500); renderLed(); sendT('ledt' + i, 'LEDT' + (i + 1) + '=' + lc.t[i], 400); }));
+  $('btnBackL').addEventListener('click', () => showTab('util'));
+  function onLedc(t) {
+    const m = /^W([01])(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(t);
+    if (!m) return;
+    lc.got = true;
+    if (!isHeld(lc, 'on')) lc.on = +m[1];
+    if (!isHeld(lc, 'br')) lc.br = Math.min(15, +m[2]);
+    for (let i = 0; i < 4; i++) if (!isHeld(lc, 't' + i)) lc.t[i] = +m[3 + i];
+    renderLed(); renderUtil();
+  }
+  function renderLed() {
+    const ok = connected && lc.got;
+    $('linkL').className = 'link' + (!connected ? '' : (lc.got ? ' ok' : ' wait'));
+    $('linkLText').textContent = !connected ? 'Chưa kết nối với HMI' : (lc.got ? 'HMI đã nối PLC 00' : NEED);
+    $('ledSub').textContent = ok ? (lc.on ? 'Đang bật' : 'Đang tắt') : '—';
+    $('ledSw').classList.toggle('on', !!lc.on); $('ledSw').disabled = !ok;
+    if (document.activeElement !== $('ledBr')) $('ledBr').value = lc.br;
+    $('ledBrV').textContent = ok ? lc.br : '--'; $('ledBr').disabled = !ok;
+    for (let i = 0; i < 4; i++) $('ledT' + (i + 1)).textContent = ok ? lc.t[i] : '--';
+    document.querySelectorAll('[data-lt]').forEach((b) => { b.disabled = !ok; });
+  }
+
+  // ---------- Trợ lý AI xiaozhi ----------
+  $('aiSw').addEventListener('click', () => {
+    if (!connected || !sy.got) return;
+    if (sy.xzWifi && !window.confirm('Tắt WiFi của PLC 00? Trợ lý AI sẽ không dùng được cho đến khi bật lại.')) return;
+    sy.xzWifi = sy.xzWifi ? 0 : 1; sy.holdUntil = Date.now() + 2500; renderAi(); cmdOK('XZ=' + sy.xzWifi);
+  });
+  $('aiMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !connected || !sy.got) return; sy.xzMode = +b.dataset.m; sy.holdUntil = Date.now() + 2500; renderAi(); cmdOK('XZM=' + sy.xzMode); });
+  $('aiWake').addEventListener('click', () => { if (!connected || !sy.got) return; cmdOK('XZW'); say('Đã gửi lệnh gọi trợ lý AI.'); });
+  $('btnBackA').addEventListener('click', () => showTab('util'));
+  function renderAi() {
+    const ok = connected && sy.got;
+    $('linkA').className = 'link' + (!connected ? '' : (sy.got ? ' ok' : ' wait'));
+    $('linkAText').textContent = !connected ? 'Chưa kết nối với HMI' : (sy.got ? (sy.up ? 'HMI đã nối PLC 00' : 'Chưa nối được PLC 00 (E01)') : NEED);
+    $('aiSub').textContent = ok ? (sy.xzWifi ? 'Đang bật' : 'Đang tắt') : '—';
+    $('aiSw').classList.toggle('on', !!sy.xzWifi); $('aiSw').disabled = !ok || !sy.up;
+    $('aiMode').querySelectorAll('button').forEach((b) => { b.classList.toggle('act', +b.dataset.m === sy.xzMode); b.disabled = !ok || !sy.up; });
+    $('aiWake').disabled = !ok || !sy.up || !sy.xzWifi;
+  }
+
+  // ---------- Trạng thái hệ thống ----------
+  const ERRTXT = { 1: 'Mất kết nối PLC 00 (UART)', 2: 'Mất Bluetooth PLC 01', 3: 'Mất Bluetooth PLC 02', 10: 'Lỗi cảm biến ánh sáng (LDR)', 11: 'Lỗi đồng hồ DS3231', 12: 'Lỗi cảm biến AHT30' };
+  function onSys(t) {
+    const m = /^Z([01])([012])([012])(\d{2})([01])([01])/.exec(t);
+    if (!m) return;
+    sy.got = true; sy.up = +m[1]; sy.p3 = +m[2]; sy.p4 = +m[3]; sy.err = +m[4];
+    if (Date.now() >= (sy.holdUntil || 0)) { sy.xzWifi = +m[5]; sy.xzMode = +m[6]; }
+    renderSys(); renderAi(); renderUtil();
+  }
+  $('btnResetSys').addEventListener('click', () => { if (connected && window.confirm('Xóa lỗi các thiết bị đang báo lỗi?')) send('RESET'); });
+  $('btnBackS').addEventListener('click', () => showTab('util'));
+  function renderSys() {
+    const rows = [];
+    const row = (cls, name, st) => rows.push('<div class="sysrow ' + cls + '"><i class="dot"></i><b>' + name + '</b><em>' + st + '</em></div>');
+    const lv = (v, ok, no, off) => (v === 2 ? ['g', ok] : (v === 1 ? ['y', no] : ['', off]));
+    const hmi = connected ? ['g', 'Đang chạy'] : ['', 'Chưa kết nối'];
+    row(hmi[0], 'HMI (màn hình chính)', hmi[1]);
+    if (!connected) { row('', 'PLC 00 (bo trung gian)', '—'); }
+    else if (!sy.got) row('', 'PLC 00 (bo trung gian)', NEED);
+    else row(sy.up ? 'g' : 'r', 'PLC 00 (bo trung gian)', sy.up ? 'Đã nối' : 'Mất kết nối');
+    row(!connected || !got ? '' : (linked ? 'g' : 'y'), 'PLC 01 · GPIO-NODE1', !connected || !got ? '—' : (linked ? 'Đã nối' : 'Đang tìm'));
+    row(!connected || !m2got ? '' : (m2linked ? 'g' : 'y'), 'PLC 02 · GPIO-NODE2', !connected || !m2got ? '—' : (m2linked ? 'Đã nối' : 'Đang tìm'));
+    [['PLC 03', sy.p3], ['PLC 04', sy.p4]].forEach(([n, v]) => { const r = lv(connected && sy.got ? v : 0, 'Đã nối', 'Chưa nối', 'Chưa dùng'); row(r[0], n, r[1]); });
+    $('sysList').innerHTML = rows.join('');
+    const eb = $('sysErr');
+    if (!connected) { eb.className = 'errbox'; eb.textContent = 'Chưa kết nối với HMI'; }
+    else if (!sy.got) { eb.className = 'errbox'; eb.textContent = NEED + '. Chưa có mã lỗi.'; }
+    else if (!sy.err) { eb.className = 'errbox'; eb.textContent = 'Hệ thống bình thường, không có lỗi.'; }
+    else { eb.className = 'errbox bad'; eb.textContent = 'Lỗi E' + pad(sy.err) + ': ' + (ERRTXT[sy.err] || 'Lỗi chưa rõ'); }
+    $('btnResetSys').disabled = !connected;
+  }
+
+  // ---------- Trang TIỆN ÍCH (thẻ tóm tắt) ----------
+  const UTIL = [['rgb', '🌈', 'Đèn RGB'], ['tmr', '⏱️', 'Đếm ngược'], ['led', '🔢', 'Màn LED 8 số'], ['ai', '🤖', 'Trợ lý AI'], ['sys', '🩺', 'Hệ thống']];
+  const utilCards = UTIL.map(([tab, ic, name]) => {
+    const el = document.createElement('div');
+    el.className = 'card off'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.innerHTML = '<div class="ic">' + ic + '</div><div class="top"><span class="name"></span></div><div class="state" style="font-size:15px">—</div>';
+    el.querySelector('.name').textContent = name;
+    el.addEventListener('click', () => showTab(tab));
+    el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); el.click(); } });
+    $('utilGrid').appendChild(el);
+    return el;
+  });
+  function renderUtil() {
+    const sum = [
+      [rgb.got, rgb.on ? 'on' : 'off', rgb.on ? 'BẬT · ' + fxName(rgb.fx) : 'TẮT'],
+      [tm.got, tm.st === 1 ? 'on' : (tm.st === 3 ? 'err' : (tm.st === 2 ? 'wait' : 'off')), ['Chưa chạy', 'Đang đếm ' + (() => { const [h, m, s] = hms(Math.ceil(tmCur())); return pad(h) + ':' + pad(m) + ':' + pad(s); })(), 'Tạm dừng', 'HẾT GIỜ'][tm.st]],
+      [lc.got, lc.on ? 'on' : 'off', lc.on ? 'BẬT · sáng ' + lc.br : 'TẮT'],
+      [sy.got, sy.xzWifi ? 'on' : 'off', sy.xzWifi ? 'WiFi PLC 00: BẬT' : 'WiFi PLC 00: TẮT'],
+      [sy.got, sy.err ? 'err' : 'on', sy.err ? 'Lỗi E' + pad(sy.err) : 'Bình thường'],
+    ];
+    utilCards.forEach((el, i) => {
+      const [got, cls, txt] = sum[i], live = connected && got;
+      el.className = 'card ' + (live ? cls : 'disc');
+      el.querySelector('.state').textContent = !connected ? '---' : (got ? txt : NEED);
+      el.classList.remove('disc'); if (!live) el.style.opacity = '.6'; else el.style.opacity = '';
+    });
+  }
+  setInterval(() => { if (document.querySelector('.tabpane.act[data-tab="util"]') && tm.st === 1) renderUtil(); }, 1000);
+
+  function renderNew() { renderRgb(); renderTmr(); renderLed(); renderAi(); renderSys(); renderUtil(); }
+  function newReset() { rgb.got = false; rgb.gotH = false; tm.got = false; tm.st = 0; lc.got = false; sy.got = false; }
 
   function setConn(kind, text) {
     pill.className = 'pill' + (kind ? ' ' + kind : '');
@@ -813,12 +1331,12 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
       $('batTxt').textContent = 'Pin ' + y.bat + '%' + (y.chg ? ' ⚡ ' + (y.vin / 10).toFixed(1) + 'V' : '');
       chip('cWifi', y.wifi === 2 ? 'g' : (y.wifi === 1 ? 'y' : 'r'), y.wifi === 2 ? 'WiFi: đã nối' : (y.wifi === 1 ? 'WiFi: đang nối' : 'WiFi: mất'), 'wifiTxt');
       chip('cNet', y.net ? 'g' : '', y.net ? 'Có internet' : 'Chưa có internet', 'netTxt');
-      chip('cNode', y.node ? 'g' : 'y', y.node ? 'Node 1: đã nối' : 'Node 1: chưa nối', 'nodeTxt');
+      chip('cNode', y.node ? 'g' : 'y', y.node ? 'PLC 01: đã nối' : 'PLC 01: chưa nối', 'nodeTxt');
       const HWERR = ['', 'mất tín hiệu cảm biến', 'AUTO đã dừng', 'lỗi chưa xác nhận', 'module còn lỗi', 'lỗi phần cứng'];
       chip('cHw', y.led === 2 ? 'g' : (y.led === 1 ? 'y' : 'r'), y.led === 2 ? 'Phần cứng: đang chạy' : (y.led === 1 ? (y.err ? 'Phần cứng: ' + HWERR[y.err] : 'Phần cứng: bình thường') : 'Phần cứng: ' + (HWERR[y.err] || 'có lỗi')), 'hwTxt');
     } else {
       $('batIc').className = 'bat'; $('batFill').style.width = '0'; $('batTxt').textContent = 'Pin --%';
-      chip('cWifi', '', 'WiFi', 'wifiTxt'); chip('cNet', '', 'Internet', 'netTxt'); chip('cNode', '', 'Node 1', 'nodeTxt'); chip('cHw', '', 'Phần cứng', 'hwTxt');
+      chip('cWifi', '', 'WiFi', 'wifiTxt'); chip('cNet', '', 'Internet', 'netTxt'); chip('cNode', '', 'PLC 01', 'nodeTxt'); chip('cHw', '', 'Phần cứng', 'hwTxt');
     }
   }
 
@@ -838,14 +1356,14 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     renderHome();
   }
 
-  // ---- trạng thái từ hub ----
+  // ---- trạng thái từ HMI ----
   const dec = new TextDecoder();
   const readValue = (dv) => dec.decode(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength));
 
   // "E" + muốn(4 hex) + thực(4 hex) + nối(0/1) + số kênh(2 số)
   let lastE = '', lastS = '';
   function onEsp(text) {
-    if (text !== lastE) { lastE = text; dbg('hub E: ' + text); }
+    if (text !== lastE) { lastE = text; dbg('HMI E: ' + text); }
     const m = /^E([0-9A-Fa-f]{4})([0-9A-Fa-f]{4})([01])([0-9]{2})([0-9A-Fa-f]{2})?/.exec(text);
     if (!m) return;
     pump = m[5] ? parseInt(m[5], 16) : 255;
@@ -857,7 +1375,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   // "S01001001000,OK" -> chỉ lấy kết quả lệnh ở cuối
   let lastRes = '';
   function onStatus(text) {
-    if (text !== lastS) { lastS = text; dbg('hub S: ' + text); }
+    if (text !== lastS) { lastS = text; dbg('HMI S: ' + text); }
     const m = /^S([0-9]{8})([0-9]{3})?,?([A-Z]*)/.exec(text);
     if (!m) return;
     codes = m[1];
@@ -865,7 +1383,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     render();
     if (m[3]) lastRes = m[3];
     if (m[3] && m[3] !== 'OK') {
-      if (m[3] === 'BADCMD' && lastKind) say('Hub chưa hỗ trợ lệnh này. Cần nạp hub v24.3 trở lên.');
+      if (m[3] === 'BADCMD' && lastKind) say('HMI chưa hỗ trợ lệnh này. Cần nạp firmware HMI mới hơn.');
       else say(RESULT[m[3]] || ('Lỗi: ' + m[3]));
       lastKind = '';
     }
@@ -898,7 +1416,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
       return;
     }
     const isOn = bit(want, i) === 1;
-    want = isOn ? (want & ~(1 << i)) : (want | (1 << i));     // hiện ngay "..." cho đỡ trễ, hub sẽ xác nhận lại
+    want = isOn ? (want & ~(1 << i)) : (want | (1 << i));     // hiện ngay "..." cho đỡ trễ, HMI sẽ xác nhận lại
     render();
     send('R' + (i + 1) + '=' + (isOn ? 0 : 1));
   }
@@ -932,7 +1450,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   // ---- tab dưới ----
   function showTab(t) {
     document.querySelectorAll('.tabpane').forEach((e) => e.classList.toggle('act', e.dataset.tab === t));
-    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('act', b.dataset.t === t));
+    const SUBT = { rgb: 'util', tmr: 'util', led: 'util', ai: 'util', sys: 'util', dir: 'dev' };
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('act', b.dataset.t === (SUBT[t] || t)));
     try { localStorage.setItem('tab', t); } catch (e) {}
     window.scrollTo(0, 0);
   }
@@ -994,7 +1513,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
       dbg('initialize...');
       await withTO(BLE.initialize({ androidNeverForLocation: true }), 25000, 'initialize');
       dbg('initialize xong');
-      if (!this.id) {                                             // lần đầu: chọn hub, các lần sau tự nối lại
+      if (!this.id) {                                             // lần đầu: chọn HMI, các lần sau tự nối lại
         dbg('requestDevice...');
         const d = await withTO(BLE.requestDevice({ services: [SVC] }), 90000, 'requestDevice');
         dbg('đã chọn ' + (d.name || '') + ' ' + d.deviceId);
@@ -1028,26 +1547,29 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     try { await tr.notify(ESP, onEsp); } catch (e) { esp = false; }
     if (!esp) {
       connected = true; setConn('ok', 'Đã kết nối: ' + (tr.name || 'ESP32'));
-      say('Hub chưa có phần điều khiển ESP (cần firmware v21.0 trở lên). Nạp lại hub.', 0);
+      say('HMI chưa có phần điều khiển PLC 01. Nạp lại HMI.', 0);
       return;
     }
     connected = true;
     setConn('ok', 'Đã kết nối: ' + (tr.name || 'ESP32'));
     try { onEsp(await tr.read(ESP)); } catch (e) {}
-    try { await tr.notify(MOD2, onMod2); try { onMod2(await tr.read(MOD2)); } catch (e) {} } catch (e) { /* hub chưa có Module 2 (firmware < v23.9) */ }
-    try { await tr.notify(DIR, onDir); try { onDir(await tr.read(DIR)); } catch (e) {} } catch (e) { /* hub chưa có thiết bị trực tiếp (firmware < v24.3) */ }
-    for (const u of INFO) {                                       // thông tin màn chính: hub cũ không có thì bỏ qua
+    try { await tr.notify(MOD2, onMod2); try { onMod2(await tr.read(MOD2)); } catch (e) {} } catch (e) { /* HMI chưa có PLC 02 (firmware < v23.9) */ }
+    try { await tr.notify(DIR, onDir); try { onDir(await tr.read(DIR)); } catch (e) {} } catch (e) { /* HMI chưa có thiết bị trực tiếp (firmware < v24.3) */ }
+    for (const [u, fn] of NEWCH) {                                // tiện ích mới (v23): HMI cũ không có thì bỏ qua
+      try { await tr.notify(u, fn); try { fn(await tr.read(u)); } catch (e) {} } catch (e) { /* chưa có trong firmware này */ }
+    }
+    for (const u of INFO) {                                       // thông tin màn chính: HMI cũ không có thì bỏ qua
       try {
         await tr.notify(u, onInfo);
         try { onInfo(await tr.read(u)); } catch (e) {}
       } catch (e) { /* chưa có trong firmware này */ }
     }
-    if (!home.t && !home.m && !home.y) say('Hub chưa gửi thông tin màn hình chính (cần bản firmware mới có gửi màn chính). Nạp lại hub.', 0);
+    if (!home.t && !home.m && !home.y) say('HMI chưa gửi thông tin màn hình chính. Nạp lại HMI.', 0);
     if ($('pin').value.trim()) { try { await tr.write(new TextEncoder().encode($('pin').value.trim() + ':GET')); } catch (e) {} }
   }
 
   let rcTimer = 0;
-  function scheduleReconnect(ms) {                                // chỉ trong app: hub đã lưu thì tự nối lại
+  function scheduleReconnect(ms) {                                // chỉ trong app: HMI đã lưu thì tự nối lại
     if (!NATIVE || !natTr.id || userOff) return;
     clearTimeout(rcTimer);
     rcTimer = setTimeout(async () => {
@@ -1058,7 +1580,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   }
   function onLost() {
     const was = connected;
-    connected = false; got = false; linked = false; m2got = false; m2linked = false; dgot = false; dlinked = false; codes = null; home.t = home.m = home.y = null; home.loc1 = home.loc2 = '';
+    connected = false; got = false; linked = false; m2got = false; m2linked = false; dgot = false; dlinked = false; newReset(); codes = null; home.t = home.m = home.y = null; home.loc1 = home.loc2 = '';
     if (connecting) return;                                       // đang thử nối: kết quả do connect() xử lý
     setConn('', 'Mất kết nối');
     if (was && !userOff) say(NATIVE ? 'Mất kết nối, đang thử nối lại...' : 'Mất kết nối Bluetooth. Bấm "Kết nối" để thử lại.', 0);
@@ -1082,9 +1604,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     } catch (e) {
       dbg('connect lỗi: ' + ((e && (e.message || e.code)) || e));
       connected = false; got = false;
-      setConn('', quiet === true ? 'Đang tìm hub...' : 'Chưa kết nối');
+      setConn('', quiet === true ? 'Đang tìm HMI...' : 'Chưa kết nối');
       if (quiet === true) { /* thử lại âm thầm */ }
-      else if (e && e.name === 'NotFoundError') say('Không chọn thiết bị. Kiểm tra hub đã bật Bluetooth chưa.');
+      else if (e && e.name === 'NotFoundError') say('Không chọn thiết bị. Kiểm tra HMI đã bật Bluetooth chưa.');
       else say('Không kết nối được: ' + ((e && e.message) || e), 8000);
     } finally { connecting = false; }
     if (!connected) scheduleReconnect(6000);
@@ -1145,9 +1667,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
     updMsg('Đã xóa giao diện tải thêm. Đang mở lại bản gốc...'); setTimeout(() => location.reload(), 600);
   });
   $('btnForget').addEventListener('click', () => {
-    if (connected && !window.confirm('Ngắt kết nối và chọn lại hub khác?')) return;
+    if (connected && !window.confirm('Ngắt kết nối và chọn lại HMI khác?')) return;
     userOff = true; clearTimeout(rcTimer); if (connected) tr.close();
-    tr.forget(); setConn('', 'Chưa kết nối'); say('Đã quên hub. Bấm Kết nối để chọn hub.');
+    tr.forget(); setConn('', 'Chưa kết nối'); say('Đã quên HMI. Bấm Kết nối để chọn HMI.');
   });
   $('repo').value = store.get('repo');
   $('verTxt').textContent = 'Giao diện v' + UI_VER + (NATIVE ? ' · App build ' + nativeBuild : ' · chạy trên trình duyệt');
@@ -1162,7 +1684,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__dbg('LOI h
   $('pin').value = store.get('pin');
   render();
   store.set('ui_tries', '0');                                     // giao diện chạy được: bỏ đếm lỗi khởi động
-  if (NATIVE && natTr.id) connect(true);                          // app: tự nối lại hub đã lưu
+  if (NATIVE && natTr.id) connect(true);                          // app: tự nối lại HMI đã lưu
 })();
 </script>
 </body>
